@@ -1,0 +1,72 @@
+{
+  "expo": {
+    "name": "Cero",
+    "slug": "junior",
+    "version": "1.2.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "scheme": "cero",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0a0a0a"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "y",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.frank.ceroapp",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon_foreground.png",
+        "backgroundColor": "#0a0a0a"
+      },
+      "edgeToEdgeEnabled": true
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "./plugins/withAllowBackupFix",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon_foreground.png"
+        }
+      ],
+      "expo-secure-store",
+      "expo-font",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "GastadoHoy",
+              "label": "Cero - Gastado hoy",
+              "minWidth": "250dp",
+              "minHeight": "40dp",
+              "maxResizeWidth": "400dp",
+              "maxResizeHeight": "80dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "description": "Muestra cuánto has gastado hoy y permite agregar un gasto rápido.",
+              "updatePeriodMillis": 1800000
+            }
+          ],
+          "widgetTaskHandlerPath": "./widget-task-handler"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "2e310767-2dd7-4b0a-871b-dc53cc38622a"
+      }
+    }
+  }
+}

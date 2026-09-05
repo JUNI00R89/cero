@@ -1,0 +1,282 @@
+import React, { useState, useEffect } from 'react';
+import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import {
+  AppState, View, Text, TextInput, TouchableOpacity,
+  StyleSheet, KeyboardAvoidingView, Platform,
+} from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import TodasTransaccionesScreen from './src/screens/TodasTransaccionesScreen';
+
+import { ThemeProvider, useTheme } from './src/context/ThemeContext';
+import { tieneBloqueoActivo } from './src/services/bloqueo';
+import { pedirPermisoNotificaciones, actualizarNotificacionPermanente, estaActivaNotificacionPermanente } from './src/services/notificaciones';
+import { calcularDatosWidget } from './src/utils/widgetData';
+import { STORAGE_KEYS } from './src/constants/storageKeys';
+
+import HomeScreen from './src/screens/HomeScreen';
+import AgregarTransaccionScreen from './src/screens/AgregarTransaccionScreen';
+import CalendarioScreen from './src/screens/CalendarioScreen';
+import ConfiguracionScreen from './src/screens/ConfiguracionScreen';
+import MetaAhorroScreen from './src/screens/MetaAhorroScreen';
+import ConversorScreen from './src/screens/ConversorScreen';
+import BloqueoScreen from './src/screens/BloqueoScreen';
+import DeudasScreen from './src/screens/DeudasScreen';
+import AlmacenamientoScreen from './src/screens/AlmacenamientoScreen';
+import BolsillosScreen from './src/screens/BolsillosScreen';
+import OnboardingScreen from './src/screens/OnboardingScreen';
+
+const Stack = createNativeStackNavigator();
+const Tab = createBottomTabNavigator();
+
+function HomeTabs() {
+  const { theme, modo } = useTheme();
+
+  return (
+    <Tab.Navigator
+   screenOptions={({ route }) => ({
+  headerShown: false,
+  tabBarStyle: {
+    backgroundColor: theme.surface,
+    borderTopColor: theme.border,
+  },
+    tabBarActiveTintColor: theme.accent,
+  tabBarInactiveTintColor: theme.textSecondary,
+  tabBarIcon: ({ color, size }) => {
+    let iconName;
+    if (route.name === 'Inicio') iconName = 'home';
+    else if (route.name === 'Calendario') iconName = 'calendar';
+    else if (route.name === 'Metas') iconName = 'flag';
+          else if (route.name === 'Conversor') iconName = 'refresh-cw';
+    else if (route.name === 'Configuracion') iconName = 'settings';
+    return <Feather name={iconName} size={size} color={color} />;
+  },
+  sceneStyleInterpolator: ({ current }) => ({
+    sceneStyle: { opacity: current.progress },
+  }),
+})}
+    >
+      <Tab.Screen name="Inicio" component={HomeScreen} />
+      <Tab.Screen name="Calendario" component={CalendarioScreen} />
+      <Tab.Screen name="Metas" component={MetaAhorroScreen} />
+      <Tab.Screen name="Conversor" component={ConversorScreen} />
+      <Tab.Screen
+        name="Configuracion"
+        component={ConfiguracionScreen}
+        options={{ tabBarLabel: 'Ajustes' }}
+      />
+    </Tab.Navigator>
+  );
+}
+
+
+const linking = {
+  prefixes: ['wallet://'],
+  config: {
+    screens: {
+      HomeTabs: 'inicio',
+      AgregarTransaccion: 'agregar',
+      TodasTransacciones: 'transacciones',
+      Deudas: 'deudas',
+      Almacenamiento: 'almacenamiento',
+      Tutorial: 'tutorial',
+    },
+  },
+};
+
+
+
+
+function AppNavegador() {
+  const { theme, modo } = useTheme();
+
+  const navTheme = modo === 'dark'
+    ? { ...DarkTheme, colors: { ...DarkTheme.colors, background: theme.background, card: theme.surface, text: theme.textPrimary, border: theme.border } }
+    : { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: theme.background, card: theme.surface, text: theme.textPrimary, border: theme.border } };
+
+  return (
+    <>
+      <StatusBar style={modo === 'dark' ? 'light' : 'dark'} />
+<NavigationContainer theme={navTheme} linking={linking}>
+       <Stack.Navigator
+  screenOptions={{
+    headerShown: false,
+    animation: 'fade_from_bottom',
+    animationDuration: 220,
+  }}
+>
+        <Stack.Screen name="HomeTabs" component={HomeTabs} />
+          <Stack.Screen name="AgregarTransaccion" component={AgregarTransaccionScreen} />
+          <Stack.Screen name="TodasTransacciones" component={TodasTransaccionesScreen} />
+          <Stack.Screen name="Deudas" component={DeudasScreen} />
+          <Stack.Screen name="Almacenamiento" component={AlmacenamientoScreen} />
+          <Stack.Screen name="Bolsillos" component={BolsillosScreen} />
+          {/* Reentrada al tutorial desde Ajustes -> "Ver tutorial de nuevo".
+              OnboardingScreen recibe "navigation" automáticamente por ser
+              una pantalla de Stack, y usa navigation.goBack() como fallback
+              cuando no le llega la prop onTerminar (que solo se usa la
+              primera vez, cuando App.js la muestra por fuera del Stack). */}
+          <Stack.Screen name="Tutorial" component={OnboardingScreen} />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </>
+  );
+}
+
+function PreguntarNombreScreen({ onListo }) {
+  const { theme } = useTheme();
+  const [valor, setValor] = useState('');
+
+  const continuar = () => onListo(valor.trim());
+
+  return (
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: theme.background }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <View style={styles.nombreWrap}>
+        <Text style={[styles.nombreTitulo, { color: theme.textPrimary }]}>
+          ¿Cómo te llamas?
+        </Text>
+        <Text style={[styles.nombreSub, { color: theme.textSecondary }]}>
+          Así vamos a saludarte cada vez que abras Wallet
+        </Text>
+        <TextInput
+          style={[styles.nombreInput, {
+            backgroundColor: theme.surface,
+            borderColor: theme.border,
+            color: theme.textPrimary,
+          }]}
+          value={valor}
+          onChangeText={setValor}
+          placeholder="Tu nombre"
+          placeholderTextColor={theme.textMuted}
+          autoFocus
+          returnKeyType="done"
+          onSubmitEditing={continuar}
+        />
+        <TouchableOpacity
+          style={[styles.nombreBtn, { backgroundColor: theme.accent }]}
+          onPress={continuar}
+          activeOpacity={0.85}
+        >
+          <Text style={[styles.nombreBtnTexto, { color: theme.background }]}>Continuar</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => onListo('')} activeOpacity={0.7}>
+          <Text style={[styles.nombreOmitir, { color: theme.textMuted }]}>Omitir por ahora</Text>
+        </TouchableOpacity>
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+// Envuelve la app con el tutorial de bienvenida (primer uso) y la pantalla
+// de bloqueo (PIN/biometría). Si el usuario ya vio el tutorial y no ha
+// activado el bloqueo en Ajustes, esto no cambia nada respecto a antes.
+function AppConBloqueo() {
+  const [cargandoInicio, setCargandoInicio] = useState(true);
+  const [mostrarTutorial, setMostrarTutorial] = useState(false);
+  const [mostrarPreguntaNombre, setMostrarPreguntaNombre] = useState(false);
+  const [bloqueado, setBloqueado] = useState(false);
+  const [bloqueoActivo, setBloqueoActivo] = useState(false);
+  const { setNombreUsuario } = useTheme();
+
+  const revisarBloqueo = async () => {
+    const activo = await tieneBloqueoActivo();
+    setBloqueoActivo(activo);
+    setBloqueado(activo);
+  };
+
+  useEffect(() => {
+    (async () => {
+      const tutorialVisto = await AsyncStorage.getItem(STORAGE_KEYS.TUTORIAL_VISTO);
+      if (!tutorialVisto) {
+        // Usuario nuevo: se muestra el tutorial antes que cualquier otra
+        // cosa, incluido el bloqueo con PIN (uno nuevo no tendría PIN
+        // configurado todavía). El chequeo de bloqueo se hace después,
+        // cuando el usuario termine o salte el tutorial (ver terminarTutorial).
+        setMostrarTutorial(true);
+      } else {
+        await revisarBloqueo();
+      }
+      setCargandoInicio(false);
+    })();
+
+    // Pide permiso de notificaciones una vez al iniciar la app.
+    pedirPermisoNotificaciones();
+
+    // Si el usuario ya activó la notificación permanente de "gastado hoy"
+    // en Ajustes, la refresca apenas se abre la app — así no depende
+    // solo del ciclo de 30 min del widget para verse al día.
+    (async () => {
+      if (await estaActivaNotificacionPermanente()) {
+        const info = await calcularDatosWidget();
+        await actualizarNotificacionPermanente(info);
+      }
+    })();
+  }, []);
+
+  // Si la app vuelve del segundo plano y el bloqueo está activo, vuelve a pedir desbloqueo.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active' && bloqueoActivo) {
+        setBloqueado(true);
+      }
+    });
+    return () => sub.remove();
+  }, [bloqueoActivo]);
+
+  const terminarTutorial = async () => {
+    setMostrarTutorial(false);
+    setMostrarPreguntaNombre(true);
+  };
+
+  const terminarPreguntaNombre = async (nombre) => {
+    setNombreUsuario(nombre);
+    setMostrarPreguntaNombre(false);
+    await revisarBloqueo();
+  };
+
+  if (cargandoInicio) return null;
+
+  if (mostrarTutorial) {
+    return <OnboardingScreen onTerminar={terminarTutorial} />;
+  }
+
+  if (mostrarPreguntaNombre) {
+    return <PreguntarNombreScreen onListo={terminarPreguntaNombre} />;
+  }
+
+  if (bloqueado) {
+    return <BloqueoScreen onDesbloqueado={() => setBloqueado(false)} />;
+  }
+
+  return <AppNavegador />;
+}
+
+const styles = StyleSheet.create({
+  nombreWrap: { flex: 1, justifyContent: 'center', paddingHorizontal: 28, gap: 10 },
+  nombreTitulo: { fontSize: 24, fontWeight: '800' },
+  nombreSub: { fontSize: 14, marginBottom: 18 },
+  nombreInput: {
+    borderWidth: 1, borderRadius: 14, padding: 16,
+    fontSize: 16, marginBottom: 16,
+  },
+  nombreBtn: { paddingVertical: 16, borderRadius: 14, alignItems: 'center' },
+  nombreBtnTexto: { fontSize: 16, fontWeight: '700' },
+  nombreOmitir: { fontSize: 13, textAlign: 'center', marginTop: 16 },
+});
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <AppConBloqueo />
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}

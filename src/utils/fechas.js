@@ -1,0 +1,47 @@
+// Única fuente de verdad para fecha/hora "de hoy" en zona horaria local.
+//
+// Antes esta lógica estaba copiada a mano en 6 archivos distintos
+// (HomeScreen, AgregarTransaccionScreen, DeudasScreen, deudas.js,
+// EntradaRapida, widgetData.js), y una de esas copias (la del widget)
+// usaba una fórmula ligeramente distinta a las demás. Como el widget
+// corre en un proceso separado de Android, cualquier diferencia entre
+// copias puede desincronizar silenciosamente lo que muestra el widget
+// de lo que muestra la app — que es justo lo que pasó.
+//
+// Regla: SIEMPRE importar de aquí, nunca reimplementar esto en otro archivo.
+
+export function fechaLocalHoy() {
+  const d = new Date();
+  const year  = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day   = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function horaLocalAhora() {
+  const d = new Date();
+  const horas   = String(d.getHours()).padStart(2, '0');
+  const minutos = String(d.getMinutes()).padStart(2, '0');
+  return `${horas}:${minutos}`;
+}
+
+// Nombre del día de la semana en español, ej. "martes".
+export function diaSemanaLocal() {
+  const dias = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  return dias[new Date().getDay()];
+}
+
+// Fecha (YYYY-MM-DD) del lunes de la semana actual, en horario local.
+// Se usa para calcular "gastos de esta semana" (ej. en el widget), siempre
+// con lunes como primer día — mismo criterio que ResumenSemanal.js.
+export function inicioSemanaLocal() {
+  const hoy = new Date();
+  const dia = hoy.getDay(); // 0 = domingo
+  const diff = hoy.getDate() - dia + (dia === 0 ? -6 : 1);
+  const lunes = new Date(hoy);
+  lunes.setDate(diff);
+  const year  = lunes.getFullYear();
+  const month = String(lunes.getMonth() + 1).padStart(2, '0');
+  const day   = String(lunes.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
