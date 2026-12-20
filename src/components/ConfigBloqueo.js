@@ -72,7 +72,7 @@ export default function ConfigBloqueo() {
 
   return (
     <View style={[styles.seccion, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>SEGURIDAD</Text>
+      <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>Seguridad</Text>
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.seccionTitulo, { color: theme.textPrimary }]}>Bloqueo con PIN</Text>
@@ -87,8 +87,8 @@ export default function ConfigBloqueo() {
         <Switch
           value={activo}
           onValueChange={handleToggle}
-          trackColor={{ false: '#c4c4c4', true: '#444' }}
-          thumbColor={theme.accent}
+          trackColor={{ false: theme.border, true: theme.accent }}
+          thumbColor="#ffffff"
         />
       </View>
 
@@ -141,9 +141,9 @@ export default function ConfigBloqueo() {
 }
 
 const styles = StyleSheet.create({
-  seccion: { borderRadius: 18, borderWidth: 1, padding: 18, gap: 10 },
-  seccionLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 1.5 },
-  seccionTitulo: { fontSize: 17, fontWeight: '700' },
+  seccion: { borderRadius: 22, borderWidth: 1, padding: 16, gap: 10 },
+  seccionLabel: { fontSize: 12, fontWeight: '700' },
+  seccionTitulo: { fontSize: 15, fontWeight: '700' },
   seccionDesc: { fontSize: 13, lineHeight: 18 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
 

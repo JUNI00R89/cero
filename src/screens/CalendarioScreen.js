@@ -28,15 +28,27 @@ const MESES = [
 const DIAS_SEMANA = ['Do','Lu','Ma','Mi','Ju','Vi','Sá'];
 
 const CATEGORIAS = [
-  { key: 'belleza',      label: 'Belleza',      icono: 'scissors' },
-  { key: 'arriendo',    label: 'Arriendo',     icono: 'home' },
-  { key: 'servicios',   label: 'Servicios',    icono: 'zap' },
-  { key: 'suscripcion', label: 'Suscripción',  icono: 'smartphone' },
-  { key: 'salud',       label: 'Salud',        icono: 'heart' },
-  { key: 'educacion',   label: 'Educación',    icono: 'book' },
-  { key: 'deuda',       label: 'Deuda/Cuota',  icono: 'credit-card' },
-  { key: 'otro',        label: 'Otro',         icono: 'file-text' },
+  { key: 'belleza',      label: 'Belleza',      icono: 'scissors',    color: '#D4537E' },
+  { key: 'arriendo',    label: 'Arriendo',     icono: 'home',        color: '#EF9F27' },
+  { key: 'servicios',   label: 'Servicios',    icono: 'zap',         color: '#378ADD' },
+  { key: 'suscripcion', label: 'Suscripción',  icono: 'smartphone',  color: '#7F77DD' },
+  { key: 'salud',       label: 'Salud',        icono: 'heart',       color: '#E24B4A' },
+  { key: 'educacion',   label: 'Educación',    icono: 'book',        color: '#1D9E75' },
+  { key: 'deuda',       label: 'Deuda/Cuota',  icono: 'credit-card', color: '#D85A30' },
+  { key: 'otro',        label: 'Otro',         icono: 'file-text',   color: '#878787' },
 ];
+
+// Esquinas de una fila dentro de una lista agrupada (una sola tarjeta).
+function formaFila(i, total) {
+  const r = 18;
+  return {
+    borderTopLeftRadius: i === 0 ? r : 0,
+    borderTopRightRadius: i === 0 ? r : 0,
+    borderBottomLeftRadius: i === total - 1 ? r : 0,
+    borderBottomRightRadius: i === total - 1 ? r : 0,
+    marginTop: i === 0 ? 0 : -1,
+  };
+}
 
 function diasEnMes(year, month) {
   return new Date(year, month + 1, 0).getDate();
@@ -52,7 +64,8 @@ export default function CalendarioScreen() {
   const hoy = new Date();
   const [mes, setMes]               = useState(hoy.getMonth());
   const [anio, setAnio]             = useState(hoy.getFullYear());
-  const [diaSeleccionado, setDiaSeleccionado] = useState(null);
+  // Arranca con hoy elegido, así siempre se ve el botón para crear recordatorios.
+  const [diaSeleccionado, setDiaSeleccionado] = useState(hoy.getDate());
   const [recordatorios, setRecordatorios]     = useState([]);
   const [modalVisible, setModalVisible]       = useState(false);
 
@@ -207,37 +220,44 @@ export default function CalendarioScreen() {
   return (
     <View style={[styles.root, { backgroundColor: theme.background }]}>
 
-      {/* Header del mes */}
-      <View style={[styles.mesHeader, { backgroundColor: theme.surface, borderColor: theme.border, paddingTop: insets.top + 14 }]}>
-        <TouchableOpacity onPress={mesPrev} style={styles.navBtn} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Text style={[styles.navArrow, { color: theme.accent }]}>‹</Text>
-        </TouchableOpacity>
-        <View style={styles.mesInfo}>
+      {/* Encabezado: lo que falta por pagar, el mes y las flechas */}
+      <View style={[styles.mesHeader, { paddingTop: insets.top + 10 }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.pendienteLabel, { color: theme.textMuted }]}>
+            {totalPendiente > 0 ? `${formatear(totalPendiente)} por pagar` : 'Todo al día'}
+          </Text>
           <Text style={[styles.mesTitulo, { color: theme.textPrimary }]}>
             {MESES[mes]} {anio}
           </Text>
-          {totalPendiente > 0 && (
-            <Text style={[styles.pendienteLabel, { color: theme.textSecondary }]}>
-              {formatear(totalPendiente)} por pagar
-            </Text>
-          )}
         </View>
-        <TouchableOpacity onPress={mesSig} style={styles.navBtn} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Text style={[styles.navArrow, { color: theme.accent }]}>›</Text>
+        <TouchableOpacity
+          onPress={mesPrev}
+          style={[styles.navBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
+          accessibilityLabel="Mes anterior"
+        >
+          <Feather name="chevron-left" size={18} color={theme.textPrimary} />
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={mesSig}
+          style={[styles.navBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
+          accessibilityLabel="Mes siguiente"
+        >
+          <Feather name="chevron-right" size={18} color={theme.textPrimary} />
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
 
+        <View style={[styles.calTarjeta, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         {/* Días de la semana */}
-        <View style={[styles.semanasRow, { backgroundColor: theme.surface }]}>
+        <View style={styles.semanasRow}>
           {DIAS_SEMANA.map(d => (
             <Text key={d} style={[styles.diaSemana, { color: theme.textMuted }]}>{d}</Text>
           ))}
         </View>
 
         {/* Grid calendario */}
-        <View style={[styles.grid, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <View style={styles.grid}>
           {celdas.map((dia, i) => {
             if (!dia) return <View key={`e-${i}`} style={styles.celda} />;
             const seleccionado = dia === diaSeleccionado;
@@ -247,31 +267,44 @@ export default function CalendarioScreen() {
             return (
               <TouchableOpacity
                 key={`d-${dia}`}
-                style={[
-                  styles.celda,
-                  seleccionado && { backgroundColor: theme.accent + '25', borderRadius: 10 },
-                ]}
+                style={styles.celda}
                 onPress={() => setDiaSeleccionado(dia === diaSeleccionado ? null : dia)}
               >
+                {/* Cuadro del día: número y punto centrados juntos */}
                 <View style={[
-                  styles.diaNumWrap,
-                  today && { backgroundColor: theme.accent, borderRadius: 20 },
+                  styles.diaCaja,
+                  seleccionado && !today && { backgroundColor: theme.accent + '25' },
+                  seleccionado && today && { borderColor: theme.accent, borderWidth: 1 },
                 ]}>
-                  <Text style={[
-                    styles.diaNum,
-                    { color: today ? theme.background : seleccionado ? theme.accent : theme.textPrimary },
-                  ]}>{dia}</Text>
-                </View>
-                {conRec && (
+                  <View style={[
+                    styles.diaNumWrap,
+                    today && { backgroundColor: theme.accent, borderRadius: 20 },
+                  ]}>
+                    <Text style={[
+                      styles.diaNum,
+                      { color: today ? theme.background : seleccionado ? theme.accent : theme.textPrimary },
+                    ]}>{dia}</Text>
+                  </View>
                   <View style={[
                     styles.punto,
-                    { backgroundColor: pendiente ? theme.textPrimary : theme.textMuted },
+                    {
+                      backgroundColor: !conRec
+                        ? 'transparent'
+                        : pendiente ? theme.accent : theme.textMuted,
+                    },
                   ]} />
-                )}
+                </View>
               </TouchableOpacity>
             );
           })}
         </View>
+        </View>
+
+        {!diaSeleccionado && (
+          <Text style={[styles.pista, { color: theme.textMuted }]}>
+            Toca un día para ver o crear recordatorios
+          </Text>
+        )}
 
         {/* Recordatorios del día seleccionado */}
         {diaSeleccionado && (
@@ -281,10 +314,11 @@ export default function CalendarioScreen() {
                 {diaSeleccionado} de {MESES[mes]}
               </Text>
               <TouchableOpacity
-                style={[styles.addBtn, { backgroundColor: theme.accent }]}
+                style={[styles.addBtn, { backgroundColor: theme.accent + '25' }]}
                 onPress={abrirModal}
               >
-                <Text style={[styles.addBtnText, { color: theme.background }]}>＋ Agregar</Text>
+                <Feather name="plus" size={13} color={theme.accent} />
+                <Text style={[styles.addBtnText, { color: theme.accent }]}>Recordatorio</Text>
               </TouchableOpacity>
             </View>
 
@@ -296,7 +330,7 @@ export default function CalendarioScreen() {
                 </Text>
               </View>
             ) : (
-              recsDia.map(rec => {
+              recsDia.map((rec, i) => {
                 const cat = catInfo(rec.categoria);
                 return (
                   <View
@@ -304,11 +338,11 @@ export default function CalendarioScreen() {
                     style={[
                       styles.recCard,
                       { backgroundColor: theme.surface, borderColor: theme.border },
-                      rec.pagado && { opacity: 0.55 },
+                      formaFila(i, recsDia.length),
                     ]}
                   >
-                    <View style={[styles.recIcono, { backgroundColor: theme.accent + '20' }]}>
-                      <Feather name={cat.icono} size={20} color={theme.textPrimary} />
+                    <View style={[styles.recIcono, { backgroundColor: cat.color + '26' }, rec.pagado && { opacity: 0.5 }]}>
+                      <Feather name={cat.icono} size={18} color={cat.color} />
                     </View>
                     <View style={styles.recInfo}>
                       <Text style={[styles.recDesc, { color: theme.textPrimary },
@@ -316,14 +350,14 @@ export default function CalendarioScreen() {
                         {rec.descripcion}
                       </Text>
                       <Text style={[styles.recCat, { color: theme.textSecondary }]}>
-                        {cat.label}{rec.repetirMensual ? '  ·  Repite mensual' : ''}
+                        {cat.label}{rec.repetirMensual ? '  ·  Repite cada mes' : ''}
                       </Text>
                     </View>
-                    <Text style={[styles.recMonto, { color: theme.textPrimary }]}>
+                    <Text style={[styles.recMonto, { color: rec.pagado ? theme.textMuted : theme.textPrimary }]}>
                       {formatear(Number(rec.monto))}
                     </Text>
                     <TouchableOpacity onPress={() => togglePagado(rec.id)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                      <Feather name={rec.pagado ? 'check-circle' : 'circle'} size={18} color={theme.textPrimary} />
+                      <Feather name={rec.pagado ? 'check-circle' : 'circle'} size={19} color={rec.pagado ? theme.accent : theme.textMuted} />
                     </TouchableOpacity>
                     <TouchableOpacity onPress={() => borrar(rec.id)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                       <Feather name="trash-2" size={16} color={theme.textMuted} />
@@ -338,12 +372,12 @@ export default function CalendarioScreen() {
         {/* Lista del mes completo */}
         {recsMes.length > 0 && (
           <View style={styles.seccion}>
-            <Text style={[styles.seccionTitulo, { color: theme.textPrimary, marginBottom: 10 }]}>
+            <Text style={[styles.seccionSub, { color: theme.textMuted }]}>
               Todo el mes
             </Text>
             {recsMes
               .sort((a, b) => a.fecha.localeCompare(b.fecha))
-              .map(rec => {
+              .map((rec, i, lista) => {
                 const cat   = catInfo(rec.categoria);
                 const fecha = new Date(rec.fecha + 'T00:00:00');
                 return (
@@ -352,13 +386,14 @@ export default function CalendarioScreen() {
                     style={[
                       styles.recCardCompacto,
                       { backgroundColor: theme.surface, borderColor: theme.border },
+                      formaFila(i, lista.length),
                       rec.pagado && { opacity: 0.5 },
                     ]}
                   >
                     <Text style={[styles.recDiaNum, { color: theme.accent }]}>
                       {String(fecha.getDate()).padStart(2, '0')}
                     </Text>
-                    <Feather name={cat.icono} size={16} color={theme.textPrimary} style={{ marginHorizontal: 8 }} />
+                    <Feather name={cat.icono} size={16} color={cat.color} style={{ marginHorizontal: 8 }} />
                     <Text style={[styles.recDescComp, { color: theme.textPrimary },
                       rec.pagado && { textDecorationLine: 'line-through' }]} numberOfLines={1}>
                       {rec.descripcion}
@@ -367,7 +402,7 @@ export default function CalendarioScreen() {
                       {formatear(Number(rec.monto))}
                     </Text>
                     <TouchableOpacity onPress={() => togglePagado(rec.id)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                      <Feather name={rec.pagado ? 'check-circle' : 'circle'} size={18} color={theme.textPrimary} />
+                      <Feather name={rec.pagado ? 'check-circle' : 'circle'} size={18} color={rec.pagado ? theme.accent : theme.textMuted} />
                     </TouchableOpacity>
                   </View>
                 );
@@ -375,18 +410,6 @@ export default function CalendarioScreen() {
           </View>
         )}
       </ScrollView>
-
-      {/* FAB cuando no hay día seleccionado */}
-      {!diaSeleccionado && (
-        <TouchableOpacity
-          style={[styles.fab, { backgroundColor: theme.accent }]}
-          onPress={() => { setDiaSeleccionado(hoy.getDate()); setTimeout(abrirModal, 100); }}
-          activeOpacity={0.85}
-        >
-          <Feather name="calendar" size={18} color={theme.background} style={{ marginRight: 8 }} />
-          <Text style={[styles.fabText, { color: theme.background }]}>Nuevo recordatorio</Text>
-        </TouchableOpacity>
-      )}
 
       {/* Modal agregar */}
       <Modal visible={modalVisible} transparent animationType="slide">
@@ -500,49 +523,54 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
 
   mesHeader: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1,
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    paddingHorizontal: 20, paddingBottom: 12,
   },
-  navBtn:   { padding: 4 },
-  navArrow: { fontSize: 28, fontWeight: '300', lineHeight: 32 },
-  mesInfo:  { alignItems: 'center' },
-  mesTitulo:       { fontSize: 18, fontWeight: '800' },
-  pendienteLabel:  { fontSize: 12, fontWeight: '600', marginTop: 2 },
+  navBtn: {
+    width: 40, height: 40, borderRadius: 20, borderWidth: 1,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  mesTitulo:       { fontSize: 20, fontWeight: '800', marginTop: 2 },
+  pendienteLabel:  { fontSize: 12, fontWeight: '500' },
 
-  semanasRow: { flexDirection: 'row', paddingVertical: 10, paddingHorizontal: 10 },
+  calTarjeta: { marginHorizontal: 16, borderRadius: 22, borderWidth: 1, paddingHorizontal: 8, paddingBottom: 10 },
+  semanasRow: { flexDirection: 'row', paddingVertical: 10 },
   diaSemana:  { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '700' },
 
-  grid: {
-    flexDirection: 'row', flexWrap: 'wrap',
-    paddingHorizontal: 10, paddingBottom: 16, borderBottomWidth: 1,
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  diaCaja: {
+    width: '88%', height: '92%', borderRadius: 12,
+    alignItems: 'center', justifyContent: 'center',
   },
+  pista: { textAlign: 'center', fontSize: 13, marginTop: 20 },
+  seccionSub: { fontSize: 12, fontWeight: '700', marginBottom: 6, marginLeft: 4 },
 celda: {
     // Un poco menos de 1/7: con el redondeo de algunas pantallas el séptimo
     // día (sábado) no cabía y pasaba a la fila siguiente.
     width: "14.28%", aspectRatio: 1,
-    alignItems: 'center', justifyContent: 'center', paddingVertical: 2,
+    alignItems: 'center', justifyContent: 'center',
   },
   diaNumWrap: {
-    width: escalarAncho(30), height: escalarAncho(30),
+    width: escalarAncho(28), height: escalarAncho(28),
     alignItems: 'center', justifyContent: 'center',
   },
   diaNum:     { fontSize: escalarFuente(14), fontWeight: '500' },
-  punto:      { width: 5, height: 5, borderRadius: 3, marginTop: 2 },
+  punto:      { width: 5, height: 5, borderRadius: 3, marginTop: 1 },
 
   seccion:       { paddingHorizontal: 16, paddingTop: 16 },
   seccionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   seccionTitulo: { fontSize: 16, fontWeight: '700' },
-  addBtn:        { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 10 },
+  addBtn:        { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14 },
   addBtnText:    { fontWeight: '700', fontSize: 13 },
 
-  emptyDia:     { alignItems: 'center', padding: 24, borderRadius: 14, borderWidth: 1, gap: 8 },
+  emptyDia:     { alignItems: 'center', padding: 24, borderRadius: 18, borderWidth: 1, gap: 8 },
   emptyDiaText: { fontSize: 14 },
 
   recCard: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    padding: 14, borderRadius: 14, borderWidth: 1, marginBottom: 8,
+    paddingVertical: 12, paddingHorizontal: 14, borderWidth: 1,
   },
-  recIcono: { width: 46, height: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  recIcono: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   recInfo:  { flex: 1 },
   recDesc:  { fontSize: 15, fontWeight: '600' },
   recCat:   { fontSize: 11, marginTop: 2 },
@@ -550,20 +578,11 @@ celda: {
 
   recCardCompacto: {
     flexDirection: 'row', alignItems: 'center',
-    padding: 12, borderRadius: 12, borderWidth: 1, marginBottom: 6, gap: 2,
+    padding: 12, borderWidth: 1, gap: 2,
   },
   recDiaNum:    { fontSize: 18, fontWeight: '800', width: 32, textAlign: 'center' },
   recDescComp:  { flex: 1, fontSize: 13, fontWeight: '500', marginHorizontal: 4 },
   recMontoComp: { fontSize: 13, fontWeight: '700', marginRight: 8 },
-
-  fab: {
-    position: 'absolute', bottom: 28, left: 24, right: 24,
-    flexDirection: 'row', justifyContent: 'center', alignItems: 'center',
-    paddingVertical: 16, borderRadius: 18,
-    shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 }, elevation: 10,
-  },
-  fabText: { fontWeight: '700', fontSize: 16 },
 
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' },
   modalSheet: {

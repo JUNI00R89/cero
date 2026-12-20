@@ -30,6 +30,7 @@ import AlmacenamientoScreen from './src/screens/AlmacenamientoScreen';
 import { refrescarWidgets } from './src/widgets/renderizarWidgets';
 import OnboardingScreen from './src/screens/OnboardingScreen';
 import BolsillosScreen from './src/screens/BolsillosScreen';
+import SeccionScreen from './src/screens/SeccionScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -129,6 +130,8 @@ function AppNavegador() {
           {/* El Conversor salió de la barra de pestañas: se abre desde el botón
               del encabezado de Inicio. */}
           <Stack.Screen name="Conversor" component={ConversorScreen} />
+          {/* Detalle de Gastos fijos o Bolsillos, desde las filas de Metas */}
+          <Stack.Screen name="Seccion" component={SeccionScreen} />
           {/* Reentrada al tutorial desde Ajustes -> "Ver tutorial de nuevo".
               OnboardingScreen recibe "navigation" automáticamente por ser
               una pantalla de Stack, y usa navigation.goBack() como fallback

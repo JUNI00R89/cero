@@ -43,7 +43,7 @@ export default function ConfigDatosPago() {
 
   return (
     <View style={[styles.seccion, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>DATOS PARA COBRAR</Text>
+      <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>Datos para cobrar</Text>
       <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>
         Se incluyen al enviar un recordatorio de pago
       </Text>
@@ -94,8 +94,8 @@ export default function ConfigDatosPago() {
 }
 
 const styles = StyleSheet.create({
-  seccion: { borderRadius: 18, borderWidth: 1, padding: 18, gap: 10 },
-  seccionLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 1.5 },
+  seccion: { borderRadius: 22, borderWidth: 1, padding: 16, gap: 10 },
+  seccionLabel: { fontSize: 12, fontWeight: '700' },
   seccionDesc: { fontSize: 13, marginBottom: 4 },
   input: { borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 14 },
   btn: {

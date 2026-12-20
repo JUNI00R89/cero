@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, forwardRef, useImperativeHandle } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Modal, TextInput, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -24,46 +24,49 @@ function TarjetaMeta({ meta, theme, onAporte, onEliminar }) {
   const cumplida = restante <= 0;
   const vencida = !cumplida && diasRestantes === 0;
 
+  const esEmergencia = meta.tipo === 'emergencia';
+  const colorIcono = cumplida ? theme.accent : esEmergencia ? '#E24B4A' : theme.accent;
+
   return (
     <View style={[styles.container, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       <View style={styles.header}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-          <Feather name={cumplida ? 'check-circle' : 'flag'} size={16} color={theme.textPrimary} />
-          <Text style={[styles.titulo, { color: theme.textPrimary }]} numberOfLines={1}>{meta.nombre}</Text>
+        <View style={[styles.icono, { backgroundColor: colorIcono + '26' }]}>
+          <Feather name={cumplida ? 'check' : esEmergencia ? 'shield' : 'flag'} size={17} color={colorIcono} />
         </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.titulo, { color: theme.textPrimary }]} numberOfLines={1}>{meta.nombre}</Text>
+          <Text style={[styles.detalle, { color: theme.textSecondary }]} numberOfLines={1}>
+            {formato(ahorrado)} de {formato(Number(meta.montoObjetivo) || 0)}
+          </Text>
+        </View>
+        <Text style={[styles.pct, { color: theme.textPrimary }]}>{Math.round(pct)}%</Text>
         <TouchableOpacity onPress={onEliminar} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <Feather name="trash-2" size={16} color={theme.textMuted} />
+          <Feather name="trash-2" size={15} color={theme.textMuted} />
         </TouchableOpacity>
       </View>
-
-      <Text style={[styles.monto, { color: theme.textPrimary }]}>
-        {formato(ahorrado)}{' '}
-        <Text style={{ color: theme.textMuted, fontSize: 14, fontWeight: '500' }}>
-          de {formato(Number(meta.montoObjetivo) || 0)}
-        </Text>
-      </Text>
 
       <View style={[styles.barraFondo, { backgroundColor: theme.border }]}>
         <View style={[styles.barraFill, { width: `${pct}%`, backgroundColor: theme.accent }]} />
       </View>
 
-      <Text style={[styles.detalle, { color: theme.textSecondary }]}>
-        {cumplida
-          ? '¡Meta cumplida! 🎉'
-          : vencida
-            ? `La fecha límite ya pasó. Te faltan ${formato(restante)}.`
-            : `Ahorra ${formato(Math.ceil(aporteSemanal))} por semana para llegar a tiempo (${diasRestantes} días restantes)`}
-      </Text>
-
-      {!cumplida && (
-        <TouchableOpacity
-          style={[styles.aporteBtn, { backgroundColor: theme.accent }]}
-          onPress={onAporte}
-          activeOpacity={0.85}
-        >
-          <Text style={[styles.aporteBtnTexto, { color: theme.background }]}>＋ Registrar aporte</Text>
-        </TouchableOpacity>
-      )}
+      <View style={styles.pie}>
+        <Text style={[styles.detalle, { color: theme.textSecondary, flex: 1 }]}>
+          {cumplida
+            ? '¡Meta cumplida! 🎉'
+            : vencida
+              ? `La fecha límite ya pasó. Te faltan ${formato(restante)}.`
+              : `${formato(Math.ceil(aporteSemanal))} por semana · ${diasRestantes} días`}
+        </Text>
+        {!cumplida && (
+          <TouchableOpacity
+            style={[styles.aporteBtn, { borderColor: theme.accent }]}
+            onPress={onAporte}
+            activeOpacity={0.8}
+          >
+            <Text style={[styles.aporteBtnTexto, { color: theme.accent }]}>Aportar</Text>
+          </TouchableOpacity>
+        )}
+      </View>
     </View>
   );
 }
@@ -99,7 +102,9 @@ function SugerenciaFondo({ sugerencia, theme, onCrear, onDescartar }) {
   );
 }
 
-export default function MetaAhorro() {
+// `ref.abrirCrear()` abre el formulario de nueva meta (lo usa el botón + del
+// encabezado de Metas); `onCantidad` avisa cuántas metas hay.
+const MetaAhorro = forwardRef(function MetaAhorro({ onCantidad }, ref) {
   const { theme, aCOP } = useTheme();
   const [metas, setMetas] = useState([]);
   const [sugerenciaFondo, setSugerenciaFondo] = useState(null);
@@ -110,6 +115,9 @@ export default function MetaAhorro() {
   const [montoObjetivo, setMontoObjetivo] = useState('');
   const [fechaLimite, setFechaLimite] = useState('');
   const [aporte, setAporte] = useState('');
+
+  useImperativeHandle(ref, () => ({ abrirCrear: () => setModalCrear(true) }), []);
+  useEffect(() => { onCantidad?.(metas.length); }, [metas.length, onCantidad]);
 
   useFocusEffect(
     useCallback(() => {
@@ -201,20 +209,22 @@ export default function MetaAhorro() {
         />
       )}
 
-      {metas.length > 1 && (
+      {metas.length > 0 && (
         <View style={[styles.resumen, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <Text style={[styles.resumenEtiqueta, { color: theme.textSecondary }]}>
-            {metas.length} metas · ahorrado en total
+          <Text style={[styles.resumenEtiqueta, { color: theme.textSecondary }]}>Ahorrado en total</Text>
+          <Text style={[styles.montoGrande, { color: theme.textPrimary }]}>{formato(totales.ahorrado)}</Text>
+          <Text style={[styles.detalle, { color: theme.textSecondary }]}>
+            de {formato(totales.objetivo)} · {totales.objetivo > 0 ? Math.round((totales.ahorrado / totales.objetivo) * 100) : 0}%
           </Text>
-          <Text style={[styles.monto, { color: theme.textPrimary }]}>
-            {formato(totales.ahorrado)}{' '}
-            <Text style={{ color: theme.textMuted, fontSize: 14, fontWeight: '500' }}>
-              de {formato(totales.objetivo)}
-            </Text>
-          </Text>
+          <View style={[styles.barraFondo, { backgroundColor: theme.border, marginTop: 6 }]}>
+            <View style={[styles.barraFill, {
+              width: `${totales.objetivo > 0 ? Math.min((totales.ahorrado / totales.objetivo) * 100, 100) : 0}%`,
+              backgroundColor: theme.accent,
+            }]} />
+          </View>
           {totales.mensual > 0 && (
-            <Text style={[styles.detalle, { color: theme.textSecondary }]}>
-              Entre todas necesitas apartar {formato(Math.ceil(totales.mensual))} al mes
+            <Text style={[styles.detalle, { color: theme.textMuted, marginTop: 4 }]}>
+              Necesitas apartar {formato(Math.ceil(totales.mensual))} al mes
             </Text>
           )}
         </View>
@@ -230,16 +240,16 @@ export default function MetaAhorro() {
         />
       ))}
 
-      <TouchableOpacity
-        style={[styles.crearBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
-        onPress={() => setModalCrear(true)}
-        activeOpacity={0.8}
-      >
-        <Feather name="plus" size={18} color={theme.textPrimary} />
-        <Text style={[styles.crearTexto, { color: theme.textPrimary }]}>
-          {metas.length === 0 ? 'Crear meta de ahorro' : 'Nueva meta de ahorro'}
-        </Text>
-      </TouchableOpacity>
+      {metas.length === 0 && (
+        <TouchableOpacity
+          style={[styles.crearBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
+          onPress={() => setModalCrear(true)}
+          activeOpacity={0.8}
+        >
+          <Feather name="plus" size={18} color={theme.textPrimary} />
+          <Text style={[styles.crearTexto, { color: theme.textPrimary }]}>Crear tu primera meta</Text>
+        </TouchableOpacity>
+      )}
 
       <Modal visible={modalCrear} transparent animationType="fade" onRequestClose={() => setModalCrear(false)}>
         <View style={styles.modalOverlay}>
@@ -310,20 +320,26 @@ export default function MetaAhorro() {
       </Modal>
     </>
   );
-}
+});
+
+export default MetaAhorro;
 
 const styles = StyleSheet.create({
-  container: { borderRadius: 16, borderWidth: 1, padding: 16, marginHorizontal: 16, marginTop: 12, gap: 10 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  container: { borderRadius: 20, borderWidth: 1, padding: 14, marginHorizontal: 16, marginTop: 10, gap: 10 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  icono: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   titulo: { fontSize: 14, fontWeight: '700', flexShrink: 1 },
+  pct: { fontSize: 13, fontWeight: '700' },
   monto: { fontSize: 22, fontWeight: '800' },
-  barraFondo: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  barraFill: { height: 8, borderRadius: 4 },
+  montoGrande: { fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
+  barraFondo: { height: 6, borderRadius: 3, overflow: 'hidden' },
+  barraFill: { height: 6, borderRadius: 3 },
   detalle: { fontSize: 12 },
-  aporteBtn: { paddingVertical: 12, borderRadius: 12, alignItems: 'center', marginTop: 4 },
-  aporteBtnTexto: { fontWeight: '700', fontSize: 14 },
+  pie: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  aporteBtn: { paddingVertical: 5, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1 },
+  aporteBtnTexto: { fontWeight: '700', fontSize: 12 },
 
-  resumen: { borderRadius: 16, borderWidth: 1, padding: 16, marginHorizontal: 16, marginTop: 12, gap: 6 },
+  resumen: { borderRadius: 22, borderWidth: 1, padding: 16, marginHorizontal: 16, marginTop: 0, gap: 2 },
   resumenEtiqueta: { fontSize: 12, fontWeight: '600' },
 
   crearBtn: {
