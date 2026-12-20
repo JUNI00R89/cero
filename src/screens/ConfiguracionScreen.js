@@ -169,20 +169,6 @@ const restaurarDesdeArchivo = async () => {
 };
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   const confirmarRestablecer = () => {
     Alert.alert(
       'Restablecer todos los datos',
@@ -456,19 +442,6 @@ const restaurarDesdeArchivo = async () => {
 
         <TouchableOpacity
           style={[styles.exportBtn, { borderColor: theme.border, marginTop: 8 }]}
-          onPress={() => navigation.navigate('Bolsillos')}
-          activeOpacity={0.8}
-        >
-          <Feather name="package" size={18} color={theme.textPrimary} />
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.seccionTitulo, { color: theme.textPrimary }]}>Bolsillos</Text>
-            <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>Sub-cuentas dentro de "Cuenta", con saldo editable</Text>
-          </View>
-          <Feather name="chevron-right" size={18} color={theme.textMuted} />
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.exportBtn, { borderColor: theme.border, marginTop: 8 }]}
           onPress={() => navigation.navigate('Tutorial')}
           activeOpacity={0.8}
         >
@@ -541,16 +514,6 @@ const restaurarDesdeArchivo = async () => {
     <Feather name="chevron-right" size={18} color={theme.textMuted} />
   </TouchableOpacity>
 </View>
-
-
-
-
-
-
-
-
-
-
 
 
       {/* Zona de peligro */}

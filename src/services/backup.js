@@ -92,7 +92,15 @@ export async function generarBackup() {
 // transacciones del [fecha]" antes de pedir confirmación final.
 export async function leerBackupDesdeArchivo() {
   const resultado = await DocumentPicker.getDocumentAsync({
-    type: 'application/json',
+    // Antes: type: 'application/json'. Android no siempre registra ese
+    // MIME exacto en archivos .json que llegaron por otra vía (WhatsApp,
+    // Drive, movidos a mano) — muchos quedan como
+    // 'application/octet-stream' o similar, y el selector los mostraba
+    // apagados/no seleccionables. Aceptamos cualquier archivo aquí; la
+    // validación real (JSON.parse + forma esperada) sigue pasando justo
+    // debajo, así que no se vuelve menos seguro, solo menos quisquilloso
+    // con el MIME.
+    type: '*/*',
     copyToCacheDirectory: true,
   });
 
@@ -162,8 +170,8 @@ export async function restaurarBackup(backup) {
       for (const t of backup.transacciones) {
         await db.runAsync(
           `INSERT OR IGNORE INTO transacciones
-            (id, monto, descripcion, tipo, fecha, hora, categoria_nombre, categoria_icono, categoria_id, usuario_id, metodo_pago, fuente, recibo_uri, creado_en)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            (id, monto, descripcion, tipo, fecha, hora, categoria_nombre, categoria_icono, categoria_id, usuario_id, metodo_pago, fuente, recibo_uri, bolsillo_id, bolsillo_nombre, creado_en)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             t.id,
             Number(t.monto) || 0,
@@ -178,6 +186,8 @@ export async function restaurarBackup(backup) {
             t.metodoPago ?? null,
             t.fuente ?? null,
             t.reciboUri ?? null,
+            t.bolsilloId ?? null,
+            t.bolsilloNombre ?? null,
             t.creadoEn ?? Date.now(),
           ]
         );

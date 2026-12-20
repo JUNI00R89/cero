@@ -6,6 +6,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 import MetaAhorro from '../components/MetaAhorro';
 import GastosFijos from '../components/GastosFijos';
+import Bolsillos from '../components/Bolsillos';
 
 export default function MetaAhorroScreen() {
   const { theme } = useTheme();
@@ -33,6 +34,7 @@ export default function MetaAhorroScreen() {
       >
         <MetaAhorro />
         <GastosFijos />
+        <Bolsillos />
       </ScrollView>
     </View>
   );
