@@ -72,3 +72,67 @@ export function formatearDinero(montoCOP, opciones = {}) {
   const prefijo = valor < 0 && !esCero ? '−' : opciones.signo && !esCero ? '+' : '';
   return `${prefijo}${obtenerSimbolo(monedaFinal)}${texto}`;
 }
+
+// ---------------------------------------------------------------------------
+// Montos que escribe el usuario
+//
+// Lo que se escribe en los campos de dinero está en la moneda elegida, pero
+// todo se guarda en COP. Estas dos funciones hacen el viaje de ida y vuelta.
+
+// Moneda efectiva para escribir: si aún no hay tasas para convertir, se
+// escribe en COP (igual que formatearDinero, que en ese caso muestra COP).
+function monedaEfectiva(opciones = {}) {
+  const moneda = opciones.moneda ?? estado.moneda;
+  const tasas = opciones.tasas ?? estado.tasas;
+  return moneda === 'COP' || !tasas?.[moneda] ? { moneda: 'COP', tasas } : { moneda, tasas };
+}
+
+// "12,5" o "12.5" → 12.5. Acepta coma decimal (teclado en español). Si hay
+// varios separadores ("1.500.000") se toman como de miles.
+export function leerNumero(texto) {
+  let t = String(texto ?? '').trim().replace(/\s/g, '');
+  if (!t) return NaN;
+  const separadores = (t.match(/[.,]/g) || []).length;
+  if (separadores > 1) t = t.replace(/[.,]/g, '');
+  else t = t.replace(',', '.');
+  return parseFloat(t);
+}
+
+// Texto para precargar un campo con un monto guardado en COP, ya convertido
+// a la moneda elegida (ej. al editar una transacción). Sin símbolo.
+export function montoParaEditar(montoCOP, opciones = {}) {
+  const n = Number(montoCOP);
+  if (!Number.isFinite(n)) return '';
+  const { moneda, tasas } = monedaEfectiva(opciones);
+  if (moneda === 'COP') return String(n);
+  const valor = convertir(n, 'COP', moneda, tasas);
+  const decimales = SIN_DECIMALES.includes(moneda) ? 0 : 2;
+  return String(Number(valor.toFixed(decimales)));
+}
+
+// Monto escrito por el usuario (en la moneda elegida) → COP para guardar.
+// Devuelve NaN si el texto no es un número.
+// `original` (en COP): si el campo venía precargado con ese monto y el
+// usuario no lo cambió, se devuelve tal cual, para que editar otra cosa no
+// altere el monto por redondeos de la conversión.
+export function aCOP(texto, opciones = {}) {
+  const { original, ...resto } = opciones;
+  if (original !== undefined && original !== null) {
+    const escrito = String(texto).trim();
+    // También el texto en COP: el campo pudo precargarse antes de que
+    // llegaran las tasas.
+    if (escrito === montoParaEditar(original, resto) || escrito === String(Number(original))) {
+      return Number(original);
+    }
+  }
+  const n = leerNumero(texto);
+  if (!Number.isFinite(n)) return NaN;
+  const { moneda, tasas } = monedaEfectiva(resto);
+  if (moneda === 'COP') return n;
+  return Math.round(convertir(n, moneda, 'COP', tasas));
+}
+
+// Símbolo de la moneda en la que se escribe (para mostrar junto al campo).
+export function simboloEntrada(opciones = {}) {
+  return obtenerSimbolo(monedaEfectiva(opciones).moneda);
+}

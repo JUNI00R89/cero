@@ -100,7 +100,7 @@ function SugerenciaFondo({ sugerencia, theme, onCrear, onDescartar }) {
 }
 
 export default function MetaAhorro() {
-  const { theme } = useTheme();
+  const { theme, aCOP } = useTheme();
   const [metas, setMetas] = useState([]);
   const [sugerenciaFondo, setSugerenciaFondo] = useState(null);
   const [modalCrear, setModalCrear] = useState(false);
@@ -138,7 +138,7 @@ export default function MetaAhorro() {
   };
 
   const guardarNueva = async () => {
-    const numero = parseFloat(montoObjetivo);
+    const numero = aCOP(montoObjetivo); // escrito en la moneda elegida
     if (!nombre.trim() || !numero || numero <= 0) {
       Alert.alert('Campos incompletos', 'Escribe un nombre y un monto objetivo válido.');
       return;
@@ -158,7 +158,7 @@ export default function MetaAhorro() {
   };
 
   const guardarAporte = async () => {
-    const numero = parseFloat(aporte);
+    const numero = aCOP(aporte);
     if (isNaN(numero) || numero <= 0 || !metaAporte) return;
     const lista = await registrarAporte(metaAporte.id, numero);
     setMetas(lista);

@@ -33,6 +33,18 @@ export function fechaLocalConOffset(dias, base = new Date()) {
   return formatearFechaLocal(d);
 }
 
+// Fecha (YYYY-MM-DD) del mismo día `dia` pero `mesesDespues` meses después
+// de (anio, mes), con mes de 0 a 11. Si ese mes es más corto, usa su último
+// día: un pago del 31 cae el 28/29 de febrero y el 30 de abril, en vez de
+// saltar al mes siguiente como hace new Date(2026, 1, 31) → 3 de marzo.
+export function fechaMismoDiaEnMeses(anio, mes, dia, mesesDespues) {
+  const primero = new Date(anio, mes + mesesDespues, 1);
+  const ultimoDia = new Date(primero.getFullYear(), primero.getMonth() + 1, 0).getDate();
+  return formatearFechaLocal(
+    new Date(primero.getFullYear(), primero.getMonth(), Math.min(dia, ultimoDia))
+  );
+}
+
 export function horaLocalAhora() {
   const d = new Date();
   const horas   = String(d.getHours()).padStart(2, '0');

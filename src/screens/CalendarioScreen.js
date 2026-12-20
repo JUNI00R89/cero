@@ -17,6 +17,7 @@ import {
 } from '../services/recordatorios';
 import { programarNotificacionRecordatorio, cancelarNotificacion } from '../services/notificaciones';
 import { actualizarNotifId } from '../services/recordatorios';
+import { fechaMismoDiaEnMeses } from '../utils/fechas';
 
 
 
@@ -45,7 +46,7 @@ function primerDia(year, month) {
 }
 
 export default function CalendarioScreen() {
-  const { theme, formatear } = useTheme();
+  const { theme, formatear, aCOP } = useTheme();
   const { esTablet } = useResponsiveLayout();
   const insets = useSafeAreaInsets();
   const hoy = new Date();
@@ -124,6 +125,11 @@ export default function CalendarioScreen() {
       Alert.alert('Campos incompletos', 'Completa descripción y monto.');
       return;
     }
+    const montoCOP = aCOP(formMonto); // escrito en la moneda elegida
+    if (!Number.isFinite(montoCOP) || montoCOP <= 0) {
+      Alert.alert('Monto inválido', 'Escribe un monto mayor a cero.');
+      return;
+    }
     const dia = diaSeleccionado || hoy.getDate();
     const mm  = String(mes + 1).padStart(2, '0');
     const dd  = String(dia).padStart(2, '0');
@@ -132,7 +138,7 @@ export default function CalendarioScreen() {
     try {
       const nuevo = await guardarRecordatorio({
         descripcion:    formDescripcion.trim(),
-        monto:          parseFloat(formMonto),
+        monto:          montoCOP,
         categoria:      formCategoria,
         fecha,
         repetirMensual: formRepetir,
@@ -144,15 +150,18 @@ export default function CalendarioScreen() {
 
       if (formRepetir) {
         for (let i = 1; i <= 11; i++) {
-          const d2 = new Date(anio, mes + i, dia);
-          const f2 = d2.toISOString().split('T')[0];
-          await guardarRecordatorio({
+          // Fecha local y sin desbordar meses cortos (ver utils/fechas).
+          const f2 = fechaMismoDiaEnMeses(anio, mes, dia, i);
+          const repetido = await guardarRecordatorio({
             descripcion:    formDescripcion.trim(),
-            monto:          parseFloat(formMonto),
+            monto:          montoCOP,
             categoria:      formCategoria,
             fecha:          f2,
             repetirMensual: true,
           });
+          // Cada mes avisa igual que el primero.
+          const idRepetido = await programarNotificacionRecordatorio(repetido);
+          if (idRepetido) await actualizarNotifId(repetido.id, idRepetido);
         }
       }
     } catch (e) {

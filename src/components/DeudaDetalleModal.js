@@ -17,7 +17,7 @@ function formatFechaHora(fechaStr, horaStr) {
 }
 
 export default function DeudaDetalleModal({ deuda, visible, onClose, onCambio }) {
-  const { theme, formatear } = useTheme();
+  const { theme, formatear, aCOP } = useTheme();
   const [montoAbono, setMontoAbono] = useState('');
   const [guardando, setGuardando] = useState(false);
 
@@ -30,7 +30,7 @@ export default function DeudaDetalleModal({ deuda, visible, onClose, onCambio })
   const saldada = deuda.pagado || restante <= 0;
 
   const abonar = async () => {
-    const valor = parseFloat(montoAbono);
+    const valor = aCOP(montoAbono); // escrito en la moneda elegida
     if (!valor || valor <= 0) {
       Alert.alert('Monto inválido', 'Escribe un monto mayor a cero.');
       return;

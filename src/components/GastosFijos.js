@@ -12,7 +12,7 @@ import {
 const COLOR_ATRASADO = '#ef4444';
 
 export default function GastosFijos() {
-  const { theme, formatear } = useTheme();
+  const { theme, formatear, aCOP, montoParaEditar } = useTheme();
   const [gastos, setGastos] = useState([]);
   const [categorias, setCategorias] = useState([]);
   const [modalCrear, setModalCrear] = useState(false);
@@ -50,6 +50,11 @@ export default function GastosFijos() {
       Alert.alert('Campos incompletos', 'Completa nombre, monto y día del mes.');
       return;
     }
+    const montoCOP = aCOP(monto); // escrito en la moneda elegida
+    if (!Number.isFinite(montoCOP) || montoCOP <= 0) {
+      Alert.alert('Monto inválido', 'Escribe un monto mayor a cero.');
+      return;
+    }
     const dia = parseInt(diaMes, 10);
     if (!dia || dia < 1 || dia > 28) {
       Alert.alert('Día inválido', 'Usa un día entre 1 y 28 (para que exista en todos los meses).');
@@ -57,7 +62,7 @@ export default function GastosFijos() {
     }
     await crearGastoFijo({
       nombre,
-      monto: parseFloat(monto),
+      monto: montoCOP,
       diaMes: dia,
       categoriaNombre: categoriaSeleccionada?.nombre,
       categoriaIcono: categoriaSeleccionada?.icono,
@@ -68,12 +73,12 @@ export default function GastosFijos() {
 
   const iniciarPago = (gasto) => {
     setGastoAPagar(gasto);
-    setMontoPago(String(gasto.monto));
+    setMontoPago(montoParaEditar(gasto.monto));
     setModalPago(true);
   };
 
   const confirmarPago = async () => {
-    const montoIngresado = parseFloat(montoPago);
+    const montoIngresado = aCOP(montoPago, { original: gastoAPagar?.monto });
     if (!montoIngresado || montoIngresado <= 0) {
       Alert.alert('Monto inválido', 'Ingresa un monto válido.');
       return;
