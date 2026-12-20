@@ -70,7 +70,7 @@ function parsearEntrada(texto) {
 const NOMBRES_CAT = { 1:'Comida', 2:'Transporte', 3:'Entretenimiento', 4:'Salud', 5:'Hogar', 6:'Otro' };
 
 export default function EntradaRapida({ onGuardado }) {
-  const { theme } = useTheme();
+  const { theme, formatear } = useTheme();
   const [texto, setTexto] = useState('');
   const [vista, setVista] = useState(null);  // preview antes de guardar
   const [guardando, setGuardando] = useState(false);
@@ -151,7 +151,7 @@ export default function EntradaRapida({ onGuardado }) {
             <Feather name={vista.tipo === 'GASTO' ? 'arrow-down' : 'arrow-up'} size={14} color={theme.textPrimary} />
             <Text style={[styles.previewTipo, { color: theme.textSecondary }]}>{vista.tipo}</Text>
             <Text style={[styles.previewMonto, { color: theme.textPrimary }]}>
-              ${vista.monto.toLocaleString('es-CO')}
+              {formatear(vista.monto)}
             </Text>
           </View>
           <View style={styles.previewFila}>

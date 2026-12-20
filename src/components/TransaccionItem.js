@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { eliminar } from '../services/offlineTransacciones';
-import { convertir, obtenerTasas, obtenerSimbolo } from '../services/tasasCambio';
 import TransaccionDetalleModal from './TransaccionDetalleModal';
 import FadeInItem from './FadeInItem';
 
@@ -27,13 +26,8 @@ function formatFecha(fechaStr) {
 }
 
 export default function TransaccionItem({ transaccion, onEliminado }) {
-  const { theme, moneda } = useTheme();
+  const { theme, formatear } = useTheme();
   const [modalVisible, setModalVisible] = useState(false);
-  const [tasas, setTasas] = useState(null);
-
-  useEffect(() => {
-    obtenerTasas().then(setTasas);
-  }, []);
 
   const esGasto = transaccion.tipo === 'GASTO';
   const categoria = transaccion.categoria?.nombre || 'Otro';
@@ -96,10 +90,7 @@ export default function TransaccionItem({ transaccion, onEliminado }) {
             <Feather name={esGasto ? 'arrow-down' : 'arrow-up'} size={13} color={theme.textPrimary} />
             <Text style={[styles.monto, { color: theme.textPrimary }]}>
               {esGasto ? '−' : '+'}
-              {tasas && moneda !== 'COP'
-                ? `${obtenerSimbolo(moneda)}${convertir(transaccion.monto, 'COP', moneda, tasas).toLocaleString('es-CO', { maximumFractionDigits: 2 })}`
-                : `$${Number(transaccion.monto).toLocaleString('es-CO')}`
-              }
+              {formatear(transaccion.monto)}
             </Text>
           </View>
           <View style={[styles.badge, { backgroundColor: theme.surfaceHover }]}>

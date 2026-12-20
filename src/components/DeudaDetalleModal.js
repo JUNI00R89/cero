@@ -17,7 +17,7 @@ function formatFechaHora(fechaStr, horaStr) {
 }
 
 export default function DeudaDetalleModal({ deuda, visible, onClose, onCambio }) {
-  const { theme } = useTheme();
+  const { theme, formatear } = useTheme();
   const [montoAbono, setMontoAbono] = useState('');
   const [guardando, setGuardando] = useState(false);
 
@@ -38,7 +38,7 @@ export default function DeudaDetalleModal({ deuda, visible, onClose, onCambio })
     if (valor > restante) {
       Alert.alert(
         'Monto mayor al restante',
-        `Solo quedan $${restante.toLocaleString('es-CO')} pendientes. ¿Registrar igual $${valor.toLocaleString('es-CO')}?`,
+        `Solo quedan ${formatear(restante)} pendientes. ¿Registrar igual ${formatear(valor)}?`,
         [
           { text: 'Cancelar', style: 'cancel' },
           { text: 'Registrar igual', onPress: () => confirmarAbono(valor) },
@@ -107,14 +107,14 @@ export default function DeudaDetalleModal({ deuda, visible, onClose, onCambio })
                 {saldada ? 'Saldada' : 'Restante'}
               </Text>
               <Text style={[styles.restanteMonto, { color: theme.textPrimary }]}>
-                ${restante.toLocaleString('es-CO')}
+                {formatear(restante)}
               </Text>
             </View>
             <View style={[styles.barraFondo, { backgroundColor: theme.border }]}>
               <View style={[styles.barraFill, { width: `${pct}%`, backgroundColor: theme.accent }]} />
             </View>
             <Text style={[styles.progresoTexto, { color: theme.textMuted }]}>
-              ${abonado.toLocaleString('es-CO')} abonado de ${Number(deuda.monto).toLocaleString('es-CO')}
+              {formatear(abonado)} abonado de {formatear(Number(deuda.monto))}
             </Text>
           </View>
 
@@ -165,7 +165,7 @@ export default function DeudaDetalleModal({ deuda, visible, onClose, onCambio })
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.pagoMonto, { color: theme.textPrimary }]}>
-                      ${Number(p.monto).toLocaleString('es-CO')}
+                      {formatear(Number(p.monto))}
                     </Text>
                     <Text style={[styles.pagoFecha, { color: theme.textMuted }]}>
                       {formatFechaHora(p.fecha, p.hora)}

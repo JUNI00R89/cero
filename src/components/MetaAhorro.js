@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Modal, TextInput, Alert } fro
 import { useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
+import { formatearDinero } from '../utils/moneda';
 import { obtenerMetas, crearMeta, registrarAporte, eliminarMeta } from '../services/metas';
 import { calcularAporteRecomendado } from '../services/metasCalculo';
 import { sugerirFondoEmergencia, descartarSugerenciaFondo } from '../services/recomendaciones';
@@ -15,7 +16,8 @@ function esFechaValida(texto) {
   return fecha.getFullYear() === a && fecha.getMonth() === m - 1 && fecha.getDate() === d;
 }
 
-const formato = (n) => `$${Math.round(n).toLocaleString('es-CO')}`;
+// En la moneda elegida en Ajustes (ver utils/moneda.js).
+const formato = (n) => formatearDinero(n);
 
 function TarjetaMeta({ meta, theme, onAporte, onEliminar }) {
   const { ahorrado, restante, pct, diasRestantes, aporteSemanal } = calcularAporteRecomendado(meta);

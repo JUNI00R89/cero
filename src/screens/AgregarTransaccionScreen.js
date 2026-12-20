@@ -58,7 +58,7 @@ export default function AgregarTransaccionScreen({ navigation, route }) {
   // nunca se guarda solo, llega aquí para que el usuario confirme o edite
   // antes de tocar "Guardar", igual que cualquier otra transacción nueva.
   const pagoPrellenado = route?.params?.prellenado || null;
-  const { theme } = useTheme();
+  const { theme, formatear } = useTheme();
   const { esTablet } = useResponsiveLayout();
   const insets = useSafeAreaInsets();
 
@@ -245,9 +245,9 @@ export default function AgregarTransaccionScreen({ navigation, route }) {
             />
             <Text style={[styles.impactoTexto, { color: theme.textSecondary }]}>
               Esta compra consumiría aprox. {impacto.diasQueConsume.toFixed(1)} día(s) de tu presupuesto.
-              Tu límite diario bajaría de ${Math.round(impacto.limiteAnterior).toLocaleString('es-CO')} a{' '}
+              Tu límite diario bajaría de {formatear(impacto.limiteAnterior)} a{' '}
               <Text style={{ fontWeight: '700', color: impacto.limiteNuevo < 0 ? '#e05353' : theme.textPrimary }}>
-                ${Math.round(impacto.limiteNuevo).toLocaleString('es-CO')}
+                {formatear(impacto.limiteNuevo)}
               </Text>.
             </Text>
           </View>

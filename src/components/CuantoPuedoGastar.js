@@ -4,11 +4,11 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { calcularCuantoPuedoGastar } from '../services/presupuestoDiario';
+import { formatearDinero } from '../utils/moneda';
 
-function formatoMonto(n) {
-  const signo = n < 0 ? '−' : '';
-  return `${signo}$${Math.round(Math.abs(n)).toLocaleString('es-CO')}`;
-}
+// En la moneda elegida en Ajustes (ver utils/moneda.js). El componente se
+// vuelve a dibujar al cambiarla porque usa useTheme().
+const formatoMonto = (n) => formatearDinero(n);
 
 export default function CuantoPuedoGastar({ transacciones }) {
   const { theme } = useTheme();

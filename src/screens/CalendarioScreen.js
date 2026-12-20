@@ -45,7 +45,7 @@ function primerDia(year, month) {
 }
 
 export default function CalendarioScreen() {
-  const { theme } = useTheme();
+  const { theme, formatear } = useTheme();
   const { esTablet } = useResponsiveLayout();
   const insets = useSafeAreaInsets();
   const hoy = new Date();
@@ -209,7 +209,7 @@ export default function CalendarioScreen() {
           </Text>
           {totalPendiente > 0 && (
             <Text style={[styles.pendienteLabel, { color: theme.textSecondary }]}>
-              ${totalPendiente.toLocaleString('es-CO')} por pagar
+              {formatear(totalPendiente)} por pagar
             </Text>
           )}
         </View>
@@ -311,7 +311,7 @@ export default function CalendarioScreen() {
                       </Text>
                     </View>
                     <Text style={[styles.recMonto, { color: theme.textPrimary }]}>
-                      ${Number(rec.monto).toLocaleString('es-CO')}
+                      {formatear(Number(rec.monto))}
                     </Text>
                     <TouchableOpacity onPress={() => togglePagado(rec.id)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                       <Feather name={rec.pagado ? 'check-circle' : 'circle'} size={18} color={theme.textPrimary} />
@@ -355,7 +355,7 @@ export default function CalendarioScreen() {
                       {rec.descripcion}
                     </Text>
                     <Text style={[styles.recMontoComp, { color: theme.textPrimary }]}>
-                      ${Number(rec.monto).toLocaleString('es-CO')}
+                      {formatear(Number(rec.monto))}
                     </Text>
                     <TouchableOpacity onPress={() => togglePagado(rec.id)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                       <Feather name={rec.pagado ? 'check-circle' : 'circle'} size={18} color={theme.textPrimary} />

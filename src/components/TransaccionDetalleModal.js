@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, Modal, TouchableOpacity, Image, ScrollView } fr
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../context/ThemeContext';
-import { convertir, obtenerTasas, obtenerSimbolo } from '../services/tasasCambio';
 
 const ICONOS = {
   Comida: 'coffee', Transporte: 'truck', Entretenimiento: 'film',
@@ -17,13 +16,8 @@ function formatFechaLarga(fechaStr) {
 }
 
 export default function TransaccionDetalleModal({ transaccion, visible, onClose }) {
-  const { theme, moneda } = useTheme();
+  const { theme, moneda, formatear } = useTheme();
   const navigation = useNavigation();
-  const [tasas, setTasas] = useState(null);
-
-  useEffect(() => {
-    obtenerTasas().then(setTasas);
-  }, []);
 
   if (!transaccion) return null;
 
@@ -58,12 +52,11 @@ export default function TransaccionDetalleModal({ transaccion, visible, onClose 
           </View>
 
           <Text style={[styles.monto, { color: theme.textPrimary }]}>
-            {esGasto ? '−' : '+'}${Number(transaccion.monto).toLocaleString('es-CO')}
+            {esGasto ? '−' : '+'}{formatear(transaccion.monto)}
           </Text>
-          {tasas && moneda !== 'COP' && (
+          {moneda !== 'COP' && (
             <Text style={[styles.montoConvertido, { color: theme.textSecondary }]}>
-              {esGasto ? '−' : '+'}
-              {obtenerSimbolo(moneda)}{convertir(transaccion.monto, 'COP', moneda, tasas).toLocaleString('es-CO', { maximumFractionDigits: 2 })}
+              {esGasto ? '−' : '+'}{formatear(transaccion.monto, { moneda: 'COP' })} COP
             </Text>
           )}
           <Text style={[styles.descripcion, { color: theme.textSecondary }]}>

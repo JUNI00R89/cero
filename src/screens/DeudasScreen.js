@@ -13,7 +13,7 @@ import DeudaDetalleModal from '../components/DeudaDetalleModal';
 import { fechaLocalHoy, horaLocalAhora } from '../utils/fechas';
 
 export default function DeudasScreen({ navigation }) {
-  const { theme } = useTheme();
+  const { theme, formatear } = useTheme();
   const insets = useSafeAreaInsets();
 
   const [deudas, setDeudas] = useState([]);
@@ -71,7 +71,7 @@ export default function DeudasScreen({ navigation }) {
     const datosPago = await obtenerDatosPago();
     const restante = montoRestante(item);
 
-    let mensaje = `Hola ${item.persona}! Te escribo para recordarte el pago de $${restante.toLocaleString('es-CO')}`;
+    let mensaje = `Hola ${item.persona}! Te escribo para recordarte el pago de ${formatear(restante)}`;
     if (item.descripcion) mensaje += ` (${item.descripcion})`;
     mensaje += '.';
 
@@ -132,7 +132,7 @@ export default function DeudasScreen({ navigation }) {
             </Text>
           </View>
           <Text style={[styles.monto, { color: theme.textPrimary }]}>
-            ${restante.toLocaleString('es-CO')}
+            {formatear(restante)}
           </Text>
           {esMeDeben && !saldada && (
             <TouchableOpacity
@@ -178,14 +178,14 @@ export default function DeudasScreen({ navigation }) {
           <Feather name="arrow-down-left" size={16} color={theme.textPrimary} />
           <Text style={[styles.resumenLabel, { color: theme.textSecondary }]}>Te deben</Text>
           <Text style={[styles.resumenMonto, { color: theme.textPrimary }]}>
-            ${totalMeDeben.toLocaleString('es-CO')}
+            {formatear(totalMeDeben)}
           </Text>
         </View>
         <View style={[styles.resumenCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <Feather name="arrow-up-right" size={16} color={theme.textPrimary} />
           <Text style={[styles.resumenLabel, { color: theme.textSecondary }]}>Debes</Text>
           <Text style={[styles.resumenMonto, { color: theme.textPrimary }]}>
-            ${totalYoDebo.toLocaleString('es-CO')}
+            {formatear(totalYoDebo)}
           </Text>
         </View>
       </View>

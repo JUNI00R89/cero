@@ -20,7 +20,6 @@ import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 import { escalarFuente } from '../utils/responsive';
 import CuentasResumen from '../components/CuentasResumen';
 import EntradaRapida from '../components/EntradaRapida';
-import { convertir, obtenerTasas, obtenerSimbolo } from '../services/tasasCambio';
 import DeudasResumen from '../components/DeudasResumen';
 import AnimatedNumber from '../components/AnimatedNumber';
 import PressableScale from '../components/PressableScale';
@@ -41,7 +40,7 @@ function fechaBonitaHoy() {
 }
 
 export default function HomeScreen({ navigation }) {
-  const { theme, modo, moneda, nombreUsuario } = useTheme();
+  const { theme, modo, nombreUsuario, formatear } = useTheme();
   const { esTablet } = useResponsiveLayout();
   const insets = useSafeAreaInsets();
   const escalaFab = useRef(new Animated.Value(1)).current;
@@ -51,15 +50,10 @@ export default function HomeScreen({ navigation }) {
   const [ingresos, setIngresos] = useState(0);
   const [proximos, setProximos] = useState([]);
   const [gastadoHoy, setGastadoHoy] = useState(0);
-  const [tasas, setTasas] = useState(null);
 
   const [busqueda, setBusqueda] = useState('');
   const [filtroTipo, setFiltroTipo] = useState('TODOS');
   const [filtroCategoria, setFiltroCategoria] = useState(null);
-
-  useEffect(() => {
-    obtenerTasas().then(setTasas);
-  }, []);
 
   const presionarFab = () => {
     Animated.sequence([
@@ -143,29 +137,11 @@ export default function HomeScreen({ navigation }) {
   const signo = total >= 0 ? '+' : '';
 
   // Formateadores para AnimatedNumber (reciben el valor ya interpolado en cada frame)
-  const formatearSaldo = (n) => {
-    if (tasas && moneda !== 'COP') {
-      const convertido = convertir(n, 'COP', moneda, tasas);
-      return `${convertido >= 0 ? '+' : '−'}${obtenerSimbolo(moneda)}${Math.abs(convertido).toLocaleString('es-CO', { minimumFractionDigits: 2 })}`;
-    }
-    return `${n >= 0 ? '+' : '−'}$${Math.abs(n).toLocaleString('es-CO', { minimumFractionDigits: 2 })}`;
-  };
-
-  const formatearIngresos = (n) => {
-    if (tasas && moneda !== 'COP') {
-      return `+${obtenerSimbolo(moneda)}${convertir(n, 'COP', moneda, tasas).toLocaleString('es-CO')}`;
-    }
-    return `+$${n.toLocaleString('es-CO')}`;
-  };
-
-  const formatearGastos = (n) => {
-    if (tasas && moneda !== 'COP') {
-      return `−${obtenerSimbolo(moneda)}${convertir(n, 'COP', moneda, tasas).toLocaleString('es-CO')}`;
-    }
-    return `−$${n.toLocaleString('es-CO')}`;
-  };
-
-  const formatearGastadoHoy = (n) => `$${n.toLocaleString('es-CO')}`;
+  // Todos en la moneda elegida en Ajustes (ver utils/moneda.js).
+  const formatearSaldo = (n) => formatear(n, { signo: true });
+  const formatearIngresos = (n) => `+${formatear(n)}`;
+  const formatearGastos = (n) => `−${formatear(n)}`;
+  const formatearGastadoHoy = (n) => formatear(n);
 
   const listaHeader = (
     <>
@@ -200,7 +176,7 @@ export default function HomeScreen({ navigation }) {
                   </Text>
                 </View>
                 <Text style={[styles.proxMonto, { color: theme.textPrimary }]}>
-                  ${Number(rec.monto).toLocaleString('es-CO')}
+                  {formatear(Number(rec.monto))}
                 </Text>
               </View>
             );

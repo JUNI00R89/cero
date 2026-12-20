@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '../constants/storageKeys';
 import { calcularDatosWidget } from '../utils/widgetData';
+import { formatearDinero as formatear } from '../utils/moneda';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -46,7 +47,7 @@ export async function programarNotificacionRecordatorio(recordatorio) {
   const id = await Notifications.scheduleNotificationAsync({
     content: {
       title: 'Recordatorio de pago',
-      body: `Hoy debes pagar: ${recordatorio.descripcion} ($${Number(recordatorio.monto).toLocaleString('es-CO')})`,
+      body: `Hoy debes pagar: ${recordatorio.descripcion} (${formatear(Number(recordatorio.monto))})`,
     },
     trigger: fecha,
   });
@@ -58,7 +59,7 @@ export async function notificarPresupuestoExcedido(categoria, gastado, limite) {
   await Notifications.scheduleNotificationAsync({
     content: {
       title: 'Presupuesto excedido',
-      body: `Superaste el límite de ${categoria}: gastaste $${gastado.toLocaleString('es-CO')} de $${limite.toLocaleString('es-CO')}`,
+      body: `Superaste el límite de ${categoria}: gastaste ${formatear(gastado)} de ${formatear(limite)}`,
     },
     trigger: null,
   });
@@ -70,7 +71,7 @@ export async function notificarPagoDetectado(pago) {
   await Notifications.scheduleNotificationAsync({
     content: {
       title: 'Detectamos un pago',
-      body: `${pago.banco}: $${Number(pago.monto).toLocaleString('es-CO')}${pago.descripcion ? ' en ' + pago.descripcion : ''}. Toca para confirmarlo.`,
+      body: `${pago.banco}: ${formatear(Number(pago.monto))}${pago.descripcion ? ' en ' + pago.descripcion : ''}. Toca para confirmarlo.`,
     },
     trigger: null,
   });
@@ -95,7 +96,7 @@ export async function programarNotificacionGastoFijo(gastoFijo, fechaVencimiento
   const id = await Notifications.scheduleNotificationAsync({
     content: {
       title: esAvisoPrevio ? 'Gasto fijo próximo a vencer' : 'Gasto fijo vence hoy',
-      body: `${gastoFijo.nombre}: $${Number(gastoFijo.monto).toLocaleString('es-CO')}${esAvisoPrevio ? ' vence en 2 días' : ' — no lo olvides'}`,
+      body: `${gastoFijo.nombre}: ${formatear(Number(gastoFijo.monto))}${esAvisoPrevio ? ' vence en 2 días' : ' — no lo olvides'}`,
     },
     trigger: disparoEn,
   });
@@ -144,7 +145,7 @@ export async function actualizarNotificacionPermanente(info) {
   try {
     await asegurarCanalPermanente();
     const monto = Math.round(Math.abs(Number(info?.total) || 0));
-    const montoFormateado = '$' + monto.toLocaleString('es-CO');
+    const montoFormateado = formatear(monto);
 
     await Notifications.scheduleNotificationAsync({
       identifier: ID_NOTIFICACION_PERMANENTE,

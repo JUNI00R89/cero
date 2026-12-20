@@ -16,7 +16,7 @@ function mesActualISO() {
 }
 
 export default function PresupuestosResumen({ transacciones }) {
-  const { theme } = useTheme();
+  const { theme, formatear } = useTheme();
   const [presupuestos, setPresupuestos] = useState({});
 
   useFocusEffect(
@@ -78,7 +78,7 @@ export default function PresupuestosResumen({ transacciones }) {
             <View style={styles.filaHeader}>
               <Text style={[styles.categoria, { color: theme.textPrimary }]}>{f.categoria}</Text>
               <Text style={[styles.montos, { color: f.excedido ? COLOR_ALERTA : theme.textSecondary }]}>
-                ${f.gastado.toLocaleString('es-CO')} / ${f.limite.toLocaleString('es-CO')}
+                {formatear(f.gastado)} / {formatear(f.limite)}
               </Text>
             </View>
             <View style={[styles.barraFondo, { backgroundColor: theme.border }]}>
@@ -86,7 +86,7 @@ export default function PresupuestosResumen({ transacciones }) {
             </View>
             {f.excedido && (
               <Text style={[styles.alertaTexto, { color: COLOR_ALERTA }]}>
-                Superaste el límite en ${(f.gastado - f.limite).toLocaleString('es-CO')}
+                Superaste el límite en {formatear(f.gastado - f.limite)}
               </Text>
             )}
           </View>

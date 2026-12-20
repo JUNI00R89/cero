@@ -27,7 +27,7 @@ const USUARIO_ID = 1;
 const CATEGORIAS_PRESUPUESTO = ['Comida', 'Transporte', 'Entretenimiento', 'Salud', 'Hogar', 'Otro'];
 
 export default function ConfiguracionScreen({ navigation }) {
-  const { theme, modo, toggleModo, colorKey, setColorKey, moneda, setMoneda } = useTheme();
+  const { theme, modo, toggleModo, colorKey, setColorKey, moneda, setMoneda, formatear } = useTheme();
   const { esTablet } = useResponsiveLayout();
   const insets = useSafeAreaInsets();
 
@@ -349,7 +349,7 @@ const restaurarDesdeArchivo = async () => {
             ) : (
               <TouchableOpacity onPress={() => abrirEdicion(cat)}>
                 <Text style={[styles.presValor, { color: presupuestos[cat] ? theme.textPrimary : theme.textMuted }]}>
-                  {presupuestos[cat] ? `$${presupuestos[cat].toLocaleString('es-CO')}` : 'Sin límite'}
+                  {presupuestos[cat] ? formatear(presupuestos[cat]) : 'Sin límite'}
                 </Text>
               </TouchableOpacity>
             )}
