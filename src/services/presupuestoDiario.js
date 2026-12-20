@@ -34,20 +34,64 @@ async function calcularBalanceActual(transaccionesYaCargadas) {
   return ingresos - gastos;
 }
 
-async function calcularPagosPendientesDelMes() {
-  const mesActualStr = fechaLocalHoy().slice(0, 7);
+// Quita tildes, mayúsculas y espacios de más para comparar nombres:
+// "Netflix ", "netflix" y "NETFLÍX" cuentan como el mismo.
+function normalizarNombre(texto) {
+  return String(texto ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
-  const fijos = await obtenerGastosFijos();
+// ¿Este recordatorio del calendario es el mismo pago que este gasto fijo?
+// Es fácil anotar un pago dos veces (como gasto fijo y como recordatorio)
+// y entonces "Puedes gastar hoy" lo descontaba doble. Se consideran el
+// mismo si tienen el mismo monto y además el mismo nombre (o uno contiene
+// al otro: "Netflix" y "Pago Netflix") o caen el mismo día del mes.
+export function esElMismoPago(recordatorio, fijo) {
+  if (Number(recordatorio.monto) !== Number(fijo.monto)) return false;
+
+  const nombreR = normalizarNombre(recordatorio.descripcion);
+  const nombreF = normalizarNombre(fijo.nombre);
+  const mismoNombre =
+    nombreR.length > 0 &&
+    nombreF.length > 0 &&
+    (nombreR.includes(nombreF) || nombreF.includes(nombreR));
+
+  const diaRecordatorio = Number(String(recordatorio.fecha ?? '').slice(8, 10));
+  const mismoDia = diaRecordatorio > 0 && diaRecordatorio === Number(fijo.diaMes);
+
+  return mismoNombre || mismoDia;
+}
+
+// Suma lo que falta pagar este mes. Pura (sin AsyncStorage) para poder
+// probarla con datos de ejemplo.
+//  - Gastos fijos: los que no están marcados como pagados este mes.
+//  - Recordatorios: los de este mes sin pagar, EXCEPTO los que son el
+//    mismo pago que un gasto fijo. Ese pago ya lo maneja el gasto fijo:
+//    si está pendiente se cuenta una vez allí, y si ya se pagó, su
+//    transacción ya bajó el balance; contarlo otra vez lo restaría doble.
+export function sumarPagosPendientes(fijos, recordatorios, mesActualStr) {
   const totalFijos = fijos
     .filter((g) => !g.pagadoEsteMes)
     .reduce((acc, g) => acc + Number(g.monto), 0);
 
-  const recordatorios = await obtenerRecordatorios();
   const totalRecordatorios = recordatorios
     .filter((r) => !r.pagado && r.fecha?.startsWith(mesActualStr))
+    .filter((r) => !fijos.some((g) => esElMismoPago(r, g)))
     .reduce((acc, r) => acc + Number(r.monto), 0);
 
   return totalFijos + totalRecordatorios;
+}
+
+async function calcularPagosPendientesDelMes() {
+  const [fijos, recordatorios] = await Promise.all([
+    obtenerGastosFijos(),
+    obtenerRecordatorios(),
+  ]);
+  return sumarPagosPendientes(fijos, recordatorios, fechaLocalHoy().slice(0, 7));
 }
 
 // Dos números de las metas:

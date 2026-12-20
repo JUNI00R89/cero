@@ -10,7 +10,7 @@ export async function widgetTaskHandler(props) {
       const info = await calcularDatosWidget();
       // widgetName dice cuál widget pidió dibujarse: "GastadoHoy" o
       // "ConsejoSemana" (ver app.json).
-      props.renderWidget(await renderizarWidget(props.widgetInfo?.widgetName, info));
+      props.renderWidget(await renderizarWidget(props.widgetInfo?.widgetName, info, props.widgetInfo));
       // Aprovecha este mismo despertar periódico (cada ~30 min, ver
       // updatePeriodMillis en app.json) para refrescar también la
       // notificación permanente, sin necesitar una tarea en segundo

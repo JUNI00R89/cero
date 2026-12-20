@@ -60,12 +60,12 @@
             {
               "name": "ConsejoSemana",
               "label": "Cero - Consejo de la semana",
-              "minWidth": "250dp",
-              "minHeight": "110dp",
+              "minWidth": "180dp",
+              "minHeight": "40dp",
               "maxResizeWidth": "400dp",
-              "maxResizeHeight": "200dp",
+              "maxResizeHeight": "220dp",
               "targetCellWidth": 4,
-              "targetCellHeight": 2,
+              "targetCellHeight": 1,
               "resizeMode": "horizontal|vertical",
               "description": "Un consejo de la semana calculado con tus propios gastos.",
               "updatePeriodMillis": 1800000
