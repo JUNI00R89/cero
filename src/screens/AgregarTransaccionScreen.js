@@ -14,7 +14,7 @@ import SelectorRecibo from '../components/SelectorRecibo';
 import ModalNuevaCategoria from '../components/ModalNuevaCategoria';
 import { fechaLocalHoy, horaLocalAhora } from '../utils/fechas';
 import { calcularDatosWidget } from '../utils/widgetData';
-import { renderizarWidget, WIDGETS } from '../widgets/renderizarWidgets';
+import { refrescarWidgets } from '../widgets/renderizarWidgets';
 import { actualizarNotificacionPermanente } from '../services/notificaciones';
 import { calcularCuantoPuedoGastar, simularImpacto } from '../services/presupuestoDiario';
 import { obtenerBolsillos } from '../services/bolsillos';
@@ -35,14 +35,9 @@ const UMBRAL_IMPACTO_DIAS = 0.5;
 async function actualizarWidgetInmediato() {
   if (Platform.OS !== 'android') return;
   try {
-    const { requestWidgetUpdate } = require('react-native-android-widget');
     const info = await calcularDatosWidget();
-    // Se refrescan los dos widgets: el gasto nuevo cambia "Gastado hoy" y
-    // puede cambiar el consejo de la semana.
-    for (const widgetName of Object.values(WIDGETS)) {
-      const widget = await renderizarWidget(widgetName, info);
-      await requestWidgetUpdate({ widgetName, renderWidget: () => widget });
-    }
+    // El gasto nuevo cambia "Gastado hoy" y puede cambiar el consejo.
+    await refrescarWidgets(info);
     await actualizarNotificacionPermanente(info);
   } catch (e) {
     console.log('No se pudo refrescar el widget de inmediato:', e.message);

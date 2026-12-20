@@ -27,6 +27,7 @@ import ConversorScreen from './src/screens/ConversorScreen';
 import BloqueoScreen from './src/screens/BloqueoScreen';
 import DeudasScreen from './src/screens/DeudasScreen';
 import AlmacenamientoScreen from './src/screens/AlmacenamientoScreen';
+import { refrescarWidgets } from './src/widgets/renderizarWidgets';
 import OnboardingScreen from './src/screens/OnboardingScreen';
 import BolsillosScreen from './src/screens/BolsillosScreen';
 
@@ -210,6 +211,10 @@ function AppConBloqueo() {
     // Si el usuario ya activó la notificación permanente de "gastado hoy"
     // en Ajustes, la refresca apenas se abre la app — así no depende
     // solo del ciclo de 30 min del widget para verse al día.
+    // Redibuja los widgets al abrir la app, así reflejan los datos y el
+    // diseño actuales sin esperar el ciclo de 30 min de Android.
+    refrescarWidgets();
+
     (async () => {
       if (await estaActivaNotificacionPermanente()) {
         const info = await calcularDatosWidget();
