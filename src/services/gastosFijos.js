@@ -17,6 +17,7 @@ import { STORAGE_KEYS } from '../constants/storageKeys';
 import { fechaLocalHoy, horaLocalAhora } from '../utils/fechas';
 import { crear, eliminar } from './offlineTransacciones';
 import { programarNotificacionGastoFijo, cancelarNotificacion } from './notificaciones';
+import { generarId } from '../utils/ids';
 
 const KEY = STORAGE_KEYS.GASTOS_FIJOS;
 
@@ -73,7 +74,7 @@ export async function obtenerGastosFijos() {
 export async function crearGastoFijo({ nombre, monto, diaMes, categoriaNombre, categoriaIcono }) {
   const lista = await leerTodos();
   const nuevo = {
-    id: `fijo-${Date.now()}`,
+    id: generarId('fijo-'),
     nombre: nombre.trim(),
     monto: Number(monto) || 0,
     diaMes: Number(diaMes) || 1,

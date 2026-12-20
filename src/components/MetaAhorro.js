@@ -5,6 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { obtenerMetas, crearMeta, registrarAporte, eliminarMeta } from '../services/metas';
 import { calcularAporteRecomendado } from '../services/metasCalculo';
+import { sugerirFondoEmergencia, descartarSugerenciaFondo } from '../services/recomendaciones';
 
 // Acepta solo fechas reales en formato AAAA-MM-DD (rechaza 2026-02-31).
 function esFechaValida(texto) {
@@ -65,9 +66,41 @@ function TarjetaMeta({ meta, theme, onAporte, onEliminar }) {
   );
 }
 
+// Tarjeta que propone crear el fondo de emergencia con un toque.
+function SugerenciaFondo({ sugerencia, theme, onCrear, onDescartar }) {
+  const deDonde = sugerencia.fuente === 'fijos'
+    ? 'la suma de tus gastos fijos'
+    : 'tu gasto promedio de los últimos meses';
+  return (
+    <View style={[styles.container, { backgroundColor: theme.surface, borderColor: theme.accent }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Feather name="shield" size={16} color={theme.accent} />
+        <Text style={[styles.titulo, { color: theme.textPrimary }]}>Sugerencia: fondo de emergencia</Text>
+      </View>
+      <Text style={[styles.detalle, { color: theme.textSecondary, lineHeight: 17 }]}>
+        Un fondo de emergencia te cubre si pierdes ingresos o tienes un imprevisto. Lo recomendable es
+        tener {sugerencia.meses} meses de gastos. Según {deDonde} ({formato(sugerencia.gastoMensual)} al mes), serían:
+      </Text>
+      <Text style={[styles.monto, { color: theme.textPrimary }]}>{formato(sugerencia.monto)}</Text>
+      <Text style={[styles.detalle, { color: theme.textSecondary }]}>
+        Apartando {formato(Math.ceil(sugerencia.aporteMensual))} al mes lo completas en {sugerencia.plazoMeses} meses.
+      </Text>
+      <View style={styles.modalBtns}>
+        <TouchableOpacity style={[styles.modalBtn, { borderColor: theme.border }]} onPress={onDescartar}>
+          <Text style={{ color: theme.textSecondary, fontWeight: '600' }}>Ahora no</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={[styles.modalBtn, { backgroundColor: theme.accent, borderColor: theme.accent }]} onPress={onCrear}>
+          <Text style={{ color: theme.background, fontWeight: '700' }}>Crear meta</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
 export default function MetaAhorro() {
   const { theme } = useTheme();
   const [metas, setMetas] = useState([]);
+  const [sugerenciaFondo, setSugerenciaFondo] = useState(null);
   const [modalCrear, setModalCrear] = useState(false);
   const [metaAporte, setMetaAporte] = useState(null); // meta a la que se le registra un aporte
 
@@ -79,8 +112,28 @@ export default function MetaAhorro() {
   useFocusEffect(
     useCallback(() => {
       obtenerMetas().then(setMetas);
+      sugerirFondoEmergencia()
+        .then(setSugerenciaFondo)
+        .catch((e) => console.log('No se pudo calcular el fondo de emergencia:', e.message));
     }, [])
   );
+
+  const crearFondoEmergencia = async () => {
+    if (!sugerenciaFondo) return;
+    const lista = await crearMeta({
+      nombre: 'Fondo de emergencia',
+      montoObjetivo: sugerenciaFondo.monto,
+      fechaLimite: sugerenciaFondo.fechaLimite,
+      tipo: 'emergencia',
+    });
+    setMetas(lista);
+    setSugerenciaFondo(null);
+  };
+
+  const descartarFondo = async () => {
+    await descartarSugerenciaFondo();
+    setSugerenciaFondo(null);
+  };
 
   const guardarNueva = async () => {
     const numero = parseFloat(montoObjetivo);
@@ -137,6 +190,15 @@ export default function MetaAhorro() {
 
   return (
     <>
+      {sugerenciaFondo && (
+        <SugerenciaFondo
+          sugerencia={sugerenciaFondo}
+          theme={theme}
+          onCrear={crearFondoEmergencia}
+          onDescartar={descartarFondo}
+        />
+      )}
+
       {metas.length > 1 && (
         <View style={[styles.resumen, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <Text style={[styles.resumenEtiqueta, { color: theme.textSecondary }]}>

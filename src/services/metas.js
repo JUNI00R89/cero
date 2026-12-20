@@ -10,11 +10,12 @@
 // y restaurar un backup viejo también sigue funcionando.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '../constants/storageKeys';
+import { generarId } from '../utils/ids';
 
 const KEY = STORAGE_KEYS.META_AHORRO;
 
 function nuevoId() {
-  return `meta-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  return generarId('meta-');
 }
 
 async function leerTodas() {
@@ -52,13 +53,16 @@ export async function obtenerMetas() {
   return leerTodas();
 }
 
-export async function crearMeta({ nombre, montoObjetivo, fechaLimite }) {
+// `tipo` es opcional: 'emergencia' marca el fondo de emergencia creado
+// desde la sugerencia (ver recomendaciones.js); las demás metas no lo llevan.
+export async function crearMeta({ nombre, montoObjetivo, fechaLimite, tipo }) {
   const lista = await leerTodas();
   const nueva = {
     id: nuevoId(),
     nombre,
     montoObjetivo,
     fechaLimite,
+    ...(tipo ? { tipo } : {}),
     aportes: [],
     creadoEn: Date.now(),
   };

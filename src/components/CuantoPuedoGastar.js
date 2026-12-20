@@ -40,7 +40,7 @@ export default function CuantoPuedoGastar({ transacciones }) {
 
       {negativo && (
         <Text style={[styles.aviso, { color: '#e05353' }]}>
-          Tus pagos pendientes y tu ahorro programado ya superan lo que tienes disponible este mes.
+          Lo apartado en metas, tus pagos pendientes y tu ahorro programado ya superan lo que tienes disponible.
         </Text>
       )}
 
@@ -49,6 +49,12 @@ export default function CuantoPuedoGastar({ transacciones }) {
           <Text style={[styles.filaLabel, { color: theme.textSecondary }]}>Disponible ahora</Text>
           <Text style={[styles.filaValor, { color: theme.textPrimary }]}>{formatoMonto(datos.disponible)}</Text>
         </View>
+        {datos.apartadoEnMetas > 0 && (
+          <View style={styles.fila}>
+            <Text style={[styles.filaLabel, { color: theme.textSecondary }]}>Ya apartado en metas</Text>
+            <Text style={[styles.filaValor, { color: theme.textPrimary }]}>−{formatoMonto(datos.apartadoEnMetas)}</Text>
+          </View>
+        )}
         <View style={styles.fila}>
           <Text style={[styles.filaLabel, { color: theme.textSecondary }]}>Pagos pendientes este mes</Text>
           <Text style={[styles.filaValor, { color: theme.textPrimary }]}>−{formatoMonto(datos.pagosPendientes)}</Text>

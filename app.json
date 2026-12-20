@@ -25,8 +25,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon_foreground.png",
         "backgroundColor": "#0a0a0a"
-      },
-      "edgeToEdgeEnabled": true
+      }
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -57,11 +56,28 @@
               "resizeMode": "horizontal|vertical",
               "description": "Muestra cuánto has gastado hoy y permite agregar un gasto rápido.",
               "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "ConsejoSemana",
+              "label": "Cero - Consejo de la semana",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "maxResizeWidth": "400dp",
+              "maxResizeHeight": "200dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "description": "Un consejo de la semana calculado con tus propios gastos.",
+              "updatePeriodMillis": 1800000
             }
           ],
           "widgetTaskHandlerPath": "./widget-task-handler"
         }
-      ]
+      ],
+      "expo-build-properties",
+      "expo-sharing",
+      "expo-sqlite",
+      "expo-status-bar"
     ],
     "extra": {
       "eas": {
