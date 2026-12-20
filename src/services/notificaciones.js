@@ -7,7 +7,9 @@ import { calcularDatosWidget } from '../utils/widgetData';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
+    // shouldShowAlert está obsoleto; ahora se separa en banner y lista.
+    shouldShowBanner: true,
+    shouldShowList: true,
     shouldPlaySound: true,
     shouldSetBadge: false,
   }),
@@ -22,10 +24,17 @@ export async function pedirPermisoNotificaciones() {
     final = status;
   }
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('default', {
-      name: 'Recordatorios',
-      importance: Notifications.AndroidImportance.HIGH,
-    });
+    // En Expo Go (SDK 58) el módulo nativo rechaza esta llamada con un
+    // NullPointerException. Si falla, se sigue sin el canal: el permiso ya
+    // quedó resuelto arriba y el arranque de la app no debe romperse por esto.
+    try {
+      await Notifications.setNotificationChannelAsync('default', {
+        name: 'Recordatorios',
+        importance: Notifications.AndroidImportance.HIGH,
+      });
+    } catch (e) {
+      console.warn('No se pudo crear el canal de notificaciones "Recordatorios":', e?.message ?? e);
+    }
   }
   return final === 'granted';
 }
