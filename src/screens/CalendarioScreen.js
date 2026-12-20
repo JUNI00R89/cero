@@ -517,7 +517,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10, paddingBottom: 16, borderBottomWidth: 1,
   },
 celda: {
-    width: `${100 / 7}%`, aspectRatio: 1,
+    // Un poco menos de 1/7: con el redondeo de algunas pantallas el séptimo
+    // día (sábado) no cabía y pasaba a la fila siguiente.
+    width: "14.28%", aspectRatio: 1,
     alignItems: 'center', justifyContent: 'center', paddingVertical: 2,
   },
   diaNumWrap: {
