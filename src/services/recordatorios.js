@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '../constants/storageKeys';
+import { generarId } from '../utils/ids';
 
 const KEY = STORAGE_KEYS.RECORDATORIOS;
 
@@ -17,7 +18,7 @@ export async function guardarRecordatorio(recordatorio) {
     const lista = await obtenerRecordatorios();
     const nuevo = {
       ...recordatorio,
-      id: Date.now().toString(),
+      id: generarId(),
       creadoEn: new Date().toISOString(),
       pagado: false,
     };

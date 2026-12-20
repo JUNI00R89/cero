@@ -50,9 +50,14 @@ export const STORAGE_KEYS = {
   // de inicio, que es independiente).
   NOTIFICACION_PERMANENTE_ACTIVA: 'NOTIFICACION_PERMANENTE_ACTIVA_V1',
   // Lista de bolsillos (sub-cuentas) dentro de la categoría "Cuenta":
-  // { id, nombre, banco, saldo }. El saldo es editable a mano por el
-  // usuario — no se recalcula automáticamente al registrar gastos.
+  // { id, nombre, banco, saldoInicial }. El saldo que ve el usuario se
+  // calcula sumando saldoInicial y las transacciones del bolsillo (ver
+  // bolsillos.js); no se guarda.
   BOLSILLOS: 'BOLSILLOS_V1',
+  // 'true' si el usuario tocó "Ahora no" en la sugerencia de crear un fondo
+  // de emergencia (ver recomendaciones.js). Oculta esa sugerencia en Metas
+  // y en el consejo de la semana.
+  FONDO_EMERGENCIA_DESCARTADO: 'FONDO_EMERGENCIA_DESCARTADO_V1',
 };
 
 // Etiquetas legibles para pantallas de diagnóstico (ej. AlmacenamientoScreen).
@@ -63,7 +68,7 @@ export const ETIQUETAS_STORAGE = {
   [STORAGE_KEYS.RECORDATORIOS]:         'Recordatorios de pago',
   [STORAGE_KEYS.DEUDAS]:                'Deudas',
   [STORAGE_KEYS.DATOS_PAGO]:            'Datos para cobrar',
-  [STORAGE_KEYS.META_AHORRO]:           'Meta de ahorro',
+  [STORAGE_KEYS.META_AHORRO]:           'Metas de ahorro',
   [STORAGE_KEYS.PRESUPUESTOS]:          'Presupuestos',
   [STORAGE_KEYS.APP_PIN]:               'PIN de bloqueo',
   [STORAGE_KEYS.APP_BLOQUEO_ACTIVO]:    'Estado de bloqueo',
@@ -80,4 +85,5 @@ export const ETIQUETAS_STORAGE = {
   [STORAGE_KEYS.GASTOS_FIJOS]:          'Gastos fijos',
   [STORAGE_KEYS.NOTIFICACION_PERMANENTE_ACTIVA]: 'Notificación fija de gastado hoy',
   [STORAGE_KEYS.BOLSILLOS]: 'Bolsillos',
+  [STORAGE_KEYS.FONDO_EMERGENCIA_DESCARTADO]: 'Sugerencia de fondo de emergencia descartada',
 };

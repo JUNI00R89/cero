@@ -10,7 +10,7 @@
 import { listar } from './offlineTransacciones';
 import { obtenerGastosFijos } from './gastosFijos';
 import { obtenerRecordatorios } from './recordatorios';
-import { obtenerMeta } from './metas';
+import { obtenerMetas } from './metas';
 import { calcularAporteRecomendado } from './metasCalculo';
 import { fechaLocalHoy } from '../utils/fechas';
 
@@ -50,26 +50,39 @@ async function calcularPagosPendientesDelMes() {
   return totalFijos + totalRecordatorios;
 }
 
-async function calcularAhorroProgramadoDelMes() {
-  const meta = await obtenerMeta();
-  if (!meta) return 0;
-  const { aporteMensual } = calcularAporteRecomendado(meta);
-  return aporteMensual;
+// Dos números de las metas:
+//  - apartado: lo que ya aportaste a tus metas. Los aportes no son
+//    transacciones, así que esa plata sigue dentro del balance; si no se
+//    resta, la app la ofrecería como "disponible para gastar". Se cuentan
+//    también las metas cumplidas (un fondo de emergencia completo no es
+//    plata para gastar); al borrar la meta, esa plata vuelve a estar libre.
+//  - ahorroProgramado: el aporte mensual recomendado de las metas activas
+//    (las cumplidas aportan 0 porque su "restante" es 0).
+async function calcularMetas() {
+  const metas = await obtenerMetas();
+  let apartado = 0, ahorroProgramado = 0;
+  metas.forEach((meta) => {
+    const c = calcularAporteRecomendado(meta);
+    apartado += c.ahorrado;
+    ahorroProgramado += c.aporteMensual;
+  });
+  return { apartado, ahorroProgramado };
 }
 
 export async function calcularCuantoPuedoGastar(transaccionesYaCargadas) {
-  const [disponible, pagosPendientes, ahorroProgramado] = await Promise.all([
+  const [disponible, pagosPendientes, { apartado: apartadoEnMetas, ahorroProgramado }] = await Promise.all([
     calcularBalanceActual(transaccionesYaCargadas),
     calcularPagosPendientesDelMes(),
-    calcularAhorroProgramadoDelMes(),
+    calcularMetas(),
   ]);
 
   const dias = diasRestantesDelMes();
-  const disponibleParaGastar = disponible - pagosPendientes - ahorroProgramado;
+  const disponibleParaGastar = disponible - apartadoEnMetas - pagosPendientes - ahorroProgramado;
   const gastoDiarioSugerido = dias > 0 ? disponibleParaGastar / dias : disponibleParaGastar;
 
   return {
     disponible,
+    apartadoEnMetas,
     pagosPendientes,
     ahorroProgramado,
     diasRestantesMes: dias,
@@ -79,8 +92,9 @@ export async function calcularCuantoPuedoGastar(transaccionesYaCargadas) {
 }
 
 // Simula el impacto de un gasto nuevo sobre el límite diario, sin
-// guardar nada — pensado para un futuro aviso suave en
-// AgregarTransaccionScreen ("esta compra baja tu límite diario de $X a $Y").
+// guardar nada. Lo usa el aviso de AgregarTransaccionScreen ("esta compra
+// baja tu límite diario de $X a $Y"), que aparece solo cuando la compra
+// consume al menos medio día de presupuesto.
 export function simularImpacto(datosActuales, montoNuevoGasto) {
   const monto = Number(montoNuevoGasto) || 0;
   const dias = Math.max(datosActuales.diasRestantesMes, 1);

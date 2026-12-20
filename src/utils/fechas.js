@@ -18,6 +18,21 @@ export function fechaLocalHoy() {
   return `${year}-${month}-${day}`;
 }
 
+// Fecha (YYYY-MM-DD) en horario local de un Date cualquiera.
+export function formatearFechaLocal(d) {
+  const year  = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day   = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+// Fecha (YYYY-MM-DD) local de hace/dentro de `dias` días desde `base`
+// (por defecto hoy). Ej: fechaLocalConOffset(-6) = hace 6 días.
+export function fechaLocalConOffset(dias, base = new Date()) {
+  const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + dias);
+  return formatearFechaLocal(d);
+}
+
 export function horaLocalAhora() {
   const d = new Date();
   const horas   = String(d.getHours()).padStart(2, '0');

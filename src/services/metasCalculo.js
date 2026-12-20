@@ -1,4 +1,4 @@
-// Cálculo compartido de "cuánto falta ahorrar" para la meta activa, con
+// Cálculo compartido de "cuánto falta ahorrar" para una meta, con
 // el aporte recomendado por semana y por mes. Vive en su propio archivo
 // para que tanto MetaAhorro.js (la tarjeta en la pantalla de Metas) como
 // presupuestoDiario.js (el cálculo de "cuánto puedo gastar hoy") usen

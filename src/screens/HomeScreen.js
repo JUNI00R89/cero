@@ -27,6 +27,7 @@ import PressableScale from '../components/PressableScale';
 import { fechaLocalHoy } from '../utils/fechas';
 import { tomarPagoPendiente } from '../services/notificacionesPago';
 import CuantoPuedoGastar from '../components/CuantoPuedoGastar';
+import ConsejoSemana from '../components/ConsejoSemana';
 
 
 
@@ -169,6 +170,7 @@ export default function HomeScreen({ navigation }) {
   const listaHeader = (
     <>
       <CuantoPuedoGastar transacciones={transacciones} />
+      <ConsejoSemana transacciones={transacciones} onIrMetas={() => navigation.navigate('Metas')} />
 
       {proximos.length > 0 && (
         <View style={styles.proxSection}>

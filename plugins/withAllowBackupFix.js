@@ -12,7 +12,7 @@
 // plugin hace eso automáticamente cada vez que se genera el proyecto
 // Android (prebuild / eas build), para no tener que editarlo a mano cada
 // vez que se borra y regenera la carpeta android/.
-const { withAndroidManifest } = require('@expo/config-plugins');
+const { withAndroidManifest } = require('expo/config-plugins');
 
 module.exports = function withAllowBackupFix(config) {
   return withAndroidManifest(config, (config) => {

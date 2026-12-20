@@ -27,8 +27,8 @@ import ConversorScreen from './src/screens/ConversorScreen';
 import BloqueoScreen from './src/screens/BloqueoScreen';
 import DeudasScreen from './src/screens/DeudasScreen';
 import AlmacenamientoScreen from './src/screens/AlmacenamientoScreen';
-import BolsillosScreen from './src/screens/BolsillosScreen';
 import OnboardingScreen from './src/screens/OnboardingScreen';
+import BolsillosScreen from './src/screens/BolsillosScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -73,7 +73,6 @@ function HomeTabs() {
   );
 }
 
-
 const linking = {
   prefixes: ['wallet://'],
   config: {
@@ -87,9 +86,6 @@ const linking = {
     },
   },
 };
-
-
-
 
 function AppNavegador() {
   const { theme, modo } = useTheme();
@@ -107,6 +103,12 @@ function AppNavegador() {
     headerShown: false,
     animation: 'fade_from_bottom',
     animationDuration: 220,
+    // Android muestra un destello blanco durante la transición entre
+    // pantallas si el contenedor nativo no tiene un color de fondo fijado
+    // desde el primer frame (queda blanco hasta que el contenido real
+    // termina de montarse). Fijar contentStyle aquí soluciona el destello
+    // para TODAS las navegaciones del Stack.
+    contentStyle: { backgroundColor: theme.background },
   }}
 >
         <Stack.Screen name="HomeTabs" component={HomeTabs} />
@@ -195,10 +197,6 @@ function AppConBloqueo() {
     (async () => {
       const tutorialVisto = await AsyncStorage.getItem(STORAGE_KEYS.TUTORIAL_VISTO);
       if (!tutorialVisto) {
-        // Usuario nuevo: se muestra el tutorial antes que cualquier otra
-        // cosa, incluido el bloqueo con PIN (uno nuevo no tendría PIN
-        // configurado todavía). El chequeo de bloqueo se hace después,
-        // cuando el usuario termine o salte el tutorial (ver terminarTutorial).
         setMostrarTutorial(true);
       } else {
         await revisarBloqueo();

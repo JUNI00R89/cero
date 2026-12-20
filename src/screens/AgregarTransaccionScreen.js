@@ -14,7 +14,7 @@ import SelectorRecibo from '../components/SelectorRecibo';
 import ModalNuevaCategoria from '../components/ModalNuevaCategoria';
 import { fechaLocalHoy, horaLocalAhora } from '../utils/fechas';
 import { calcularDatosWidget } from '../utils/widgetData';
-import { GastadoHoyWidget } from '../widgets/GastadoHoyWidget';
+import { renderizarWidget, WIDGETS } from '../widgets/renderizarWidgets';
 import { actualizarNotificacionPermanente } from '../services/notificaciones';
 import { calcularCuantoPuedoGastar, simularImpacto } from '../services/presupuestoDiario';
 import { obtenerBolsillos } from '../services/bolsillos';
@@ -37,17 +37,12 @@ async function actualizarWidgetInmediato() {
   try {
     const { requestWidgetUpdate } = require('react-native-android-widget');
     const info = await calcularDatosWidget();
-    await requestWidgetUpdate({
-      widgetName: 'GastadoHoy',
-      renderWidget: () => (
-        <GastadoHoyWidget
-          monto={info.total}
-          diaLabel={info.diaLabel}
-          progresoSemana={info.progresoSemana}
-          colorAcento={info.colorAcento}
-        />
-      ),
-    });
+    // Se refrescan los dos widgets: el gasto nuevo cambia "Gastado hoy" y
+    // puede cambiar el consejo de la semana.
+    for (const widgetName of Object.values(WIDGETS)) {
+      const widget = await renderizarWidget(widgetName, info);
+      await requestWidgetUpdate({ widgetName, renderWidget: () => widget });
+    }
     await actualizarNotificacionPermanente(info);
   } catch (e) {
     console.log('No se pudo refrescar el widget de inmediato:', e.message);
@@ -156,7 +151,7 @@ export default function AgregarTransaccionScreen({ navigation, route }) {
 
     try {
       if (transaccionEditar) {
-        await actualizar(transaccionEditar.id, payload);
+        await actualizar(transaccionEditar.id, payload, { nombre: categoriaObj?.nombre, icono: categoriaObj?.icono });
         Alert.alert('Listo', 'Transacción actualizada.');
       } else {
         await crear(payload, { nombre: categoriaObj?.nombre, icono: categoriaObj?.icono });

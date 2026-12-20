@@ -15,6 +15,7 @@
 // AgregarTransaccionScreen, ConfiguracionScreen, TodasTransaccionesScreen,
 // restablecer.js) no necesiten ningún cambio.
 import { obtenerDb } from './db';
+import { generarId } from '../utils/ids';
 
 function filaAObjeto(fila) {
   return {
@@ -51,7 +52,7 @@ export async function listar(_usuarioId) {
 
 export async function crear(dto, categoriaObj) {
   const db = await obtenerDb();
-  const id = `tx-${Date.now()}`;
+  const id = generarId('tx-');
   const creadoEn = Date.now();
 
   await db.runAsync(
@@ -78,6 +79,9 @@ export async function crear(dto, categoriaObj) {
     ]
   );
 
+  // El saldo del bolsillo (si tiene) no se toca aquí: bolsillos.js lo
+  // calcula a partir de las transacciones, así que ya incluye esta.
+
   return {
     data: {
       ...dto,
@@ -88,21 +92,23 @@ export async function crear(dto, categoriaObj) {
   };
 }
 
-export async function actualizar(id, dto) {
+// `categoriaObj` ({ nombre, icono }) es la categoría elegida al editar. Antes
+// solo se guardaba categoria_id y la lista seguía mostrando el nombre y el
+// ícono viejos. Si no se pasa, se conserva la categoría que ya tenía.
+export async function actualizar(id, dto, categoriaObj) {
   const db = await obtenerDb();
   const filaExistente = await db.getFirstAsync('SELECT * FROM transacciones WHERE id = ?', [id]);
   if (!filaExistente) {
     throw new Error('No se encontró la transacción a editar.');
   }
-  // Mismo comportamiento que antes: dto no trae 'categoria' (solo
-  // categoriaId), así que la categoría mostrada se conserva tal cual
-  // estaba — no se toca aquí, igual que en la versión previa con arrays.
   const existente = filaAObjeto(filaExistente);
-  const actualizada = { ...existente, ...dto, id };
+  const categoria = categoriaObj?.nombre ? categoriaObj : existente.categoria;
+  const actualizada = { ...existente, ...dto, categoria, id };
 
   await db.runAsync(
     `UPDATE transacciones SET
       monto = ?, descripcion = ?, tipo = ?, fecha = ?, hora = ?,
+      categoria_nombre = ?, categoria_icono = ?,
       categoria_id = ?, usuario_id = ?, metodo_pago = ?, fuente = ?, recibo_uri = ?,
       bolsillo_id = ?, bolsillo_nombre = ?
      WHERE id = ?`,
@@ -112,6 +118,8 @@ export async function actualizar(id, dto) {
       actualizada.tipo,
       actualizada.fecha,
       actualizada.hora ?? null,
+      categoria?.nombre ?? null,
+      categoria?.icono ?? null,
       actualizada.categoriaId ?? null,
       actualizada.usuarioId ?? null,
       actualizada.metodoPago ?? null,
@@ -123,10 +131,15 @@ export async function actualizar(id, dto) {
     ]
   );
 
+  // El saldo del bolsillo (viejo o nuevo) se recalcula solo desde las
+  // transacciones (ver bolsillos.js), así que no hay nada más que ajustar.
   return { data: actualizada };
 }
 
 export async function eliminar(id) {
   const db = await obtenerDb();
+
+  // El saldo del bolsillo se recalcula solo desde las transacciones
+  // (ver bolsillos.js): al borrar la fila, deja de contar.
   await db.runAsync('DELETE FROM transacciones WHERE id = ?', [id]);
 }

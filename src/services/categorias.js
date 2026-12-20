@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '../constants/storageKeys';
+import { generarId } from '../utils/ids';
 
 const KEY = STORAGE_KEYS.CATEGORIAS_PERSONALIZADAS;
 
@@ -38,7 +39,7 @@ export async function obtenerCategorias() {
 export async function crearCategoria(nombre, icono) {
   const personalizadas = await obtenerPersonalizadas();
   const nueva = {
-    id: `custom_${Date.now()}`,
+    id: generarId('custom_'),
     nombre: nombre.trim(),
     icono,
     personalizada: true,

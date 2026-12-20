@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '../constants/storageKeys';
 import { fechaLocalHoy, horaLocalAhora } from '../utils/fechas';
+import { generarId } from '../utils/ids';
 
 const KEY = STORAGE_KEYS.DEUDAS;
 
@@ -23,7 +24,7 @@ export async function obtenerDeudas() {
 export async function guardarDeuda(deuda) {
   const lista = await obtenerDeudas();
   const nueva = {
-    id: Date.now().toString(),
+    id: generarId(),
     persona: deuda.persona,
     tipo: deuda.tipo, // 'ME_DEBEN' | 'YO_DEBO'
     monto: deuda.monto,
@@ -53,7 +54,7 @@ export async function registrarPago(deudaId, montoPago) {
     if (d.id !== deudaId) return d;
 
     const nuevoPago = {
-      id: Date.now().toString(),
+      id: generarId(),
       monto: montoPago,
       fecha: fechaLocalHoy(),
       hora: horaLocalAhora(),
