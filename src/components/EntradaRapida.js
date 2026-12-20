@@ -117,9 +117,8 @@ export default function EntradaRapida({ onGuardado }) {
 
   return (
     <View style={[styles.wrap, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <Text style={[styles.titulo, { color: theme.textSecondary }]}>ENTRADA RÁPIDA</Text>
-
-      <View style={[styles.inputRow, { backgroundColor: theme.background, borderColor: theme.border }]}>
+      <View style={styles.inputRow}>
+        <Feather name="edit-3" size={15} color={theme.textMuted} />
         <TextInput
           style={[styles.input, { color: theme.textPrimary }]}
           value={texto}
@@ -180,20 +179,17 @@ export default function EntradaRapida({ onGuardado }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { borderRadius: 16, borderWidth: 1, padding: 14, gap: 10, marginHorizontal: 16, marginTop: 10 },
-  titulo: { fontSize: 10, fontWeight: '700', letterSpacing: 1.2 },
+  // Entrada rápida en una sola línea, más delgada que antes.
+  wrap: { borderRadius: 18, borderWidth: 1, padding: 6, paddingLeft: 14, gap: 8, marginHorizontal: 16, marginTop: 10 },
 
-  inputRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8,
-  },
+  inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   input: { flex: 1, fontSize: 15 },
   analizarBtn: {
-    width: 34, height: 34, borderRadius: 10,
+    width: 38, height: 38, borderRadius: 12,
     alignItems: 'center', justifyContent: 'center',
   },
 
-  preview: { borderRadius: 12, borderWidth: 1, padding: 12, gap: 8 },
+  preview: { borderRadius: 12, borderWidth: 1, padding: 12, gap: 8, marginLeft: -8, marginBottom: 2 },
   previewFila: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   previewTipo: { fontSize: 12, fontWeight: '600' },
   previewMonto: { fontSize: 18, fontWeight: '800', flex: 1 },

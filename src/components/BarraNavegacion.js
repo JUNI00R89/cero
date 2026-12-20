@@ -13,6 +13,7 @@ const ICONOS = {
 };
 
 const RELLENO = 6; // espacio interno de la píldora alrededor de las pestañas
+const BOTON_AGREGAR = 52;
 
 /**
  * Barra de pestañas flotante: una píldora con sombra separada de los
@@ -45,6 +46,7 @@ export default function BarraNavegacion({ state, descriptors, navigation }) {
         { backgroundColor: theme.background, paddingBottom: Math.max(insets.bottom, 8) + 6 },
       ]}
     >
+      <View style={styles.fila}>
       <View
         onLayout={(e) => setAncho(e.nativeEvent.layout.width)}
         style={[
@@ -118,7 +120,33 @@ export default function BarraNavegacion({ state, descriptors, navigation }) {
           );
         })}
       </View>
+
+      <AgregarBoton theme={theme} onPress={() => navigation.navigate('AgregarTransaccion')} />
+      </View>
     </View>
+  );
+}
+
+// Botón redondo "+" al lado de la barra: abre el formulario de agregar
+// movimiento desde cualquier pestaña.
+function AgregarBoton({ theme, onPress }) {
+  const escala = useRef(new Animated.Value(1)).current;
+  const animar = (valor) =>
+    Animated.spring(escala, { toValue: valor, useNativeDriver: true, friction: 5 }).start();
+
+  return (
+    <Animated.View style={{ transform: [{ scale: escala }] }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Agregar movimiento"
+        onPress={onPress}
+        onPressIn={() => animar(0.9)}
+        onPressOut={() => animar(1)}
+        style={[styles.agregar, { backgroundColor: theme.accent }]}
+      >
+        <Feather name="plus" size={24} color={theme.background} />
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -127,7 +155,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingTop: 6,
   },
+  fila: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
   pildora: {
+    flex: 1,
     flexDirection: 'row',
     borderRadius: 26,
     borderWidth: StyleSheet.hairlineWidth,
@@ -153,5 +187,17 @@ const styles = StyleSheet.create({
   },
   etiqueta: {
     fontSize: 10,
+  },
+  agregar: {
+    width: BOTON_AGREGAR,
+    height: BOTON_AGREGAR,
+    borderRadius: BOTON_AGREGAR / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 14,
   },
 });

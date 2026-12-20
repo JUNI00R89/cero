@@ -10,7 +10,7 @@ import { Text, Animated } from 'react-native';
  * Uso:
  *   <AnimatedNumber value={total} formatear={(n) => `$${n.toLocaleString('es-CO')}`} style={...} />
  */
-export default function AnimatedNumber({ value, formatear, duracion = 450, style }) {
+export default function AnimatedNumber({ value, formatear, duracion = 450, style, renderTexto }) {
   const anim = useRef(new Animated.Value(value || 0)).current;
   const [mostrado, setMostrado] = useState(value || 0);
 
@@ -30,5 +30,8 @@ export default function AnimatedNumber({ value, formatear, duracion = 450, style
 
   const texto = formatear ? formatear(mostrado) : String(Math.round(mostrado));
 
+  // renderTexto permite dibujar el texto a medida (p. ej. decimales más
+  // pequeños) sin perder la animación.
+  if (renderTexto) return renderTexto(texto);
   return <Text style={style}>{texto}</Text>;
 }

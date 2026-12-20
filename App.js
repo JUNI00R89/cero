@@ -70,7 +70,6 @@ function HomeTabs() {
       <Tab.Screen name="Inicio" component={HomeScreen} />
       <Tab.Screen name="Calendario" component={CalendarioScreen} />
       <Tab.Screen name="Metas" component={MetaAhorroScreen} />
-      <Tab.Screen name="Conversor" component={ConversorScreen} />
       <Tab.Screen
         name="Configuracion"
         component={ConfiguracionScreen}
@@ -87,6 +86,7 @@ const linking = {
       HomeTabs: 'inicio',
       AgregarTransaccion: 'agregar',
       TodasTransacciones: 'transacciones',
+      Conversor: 'conversor',
       Deudas: 'deudas',
       Almacenamiento: 'almacenamiento',
       Tutorial: 'tutorial',
@@ -126,6 +126,9 @@ function AppNavegador() {
           <Stack.Screen name="Deudas" component={DeudasScreen} />
           <Stack.Screen name="Almacenamiento" component={AlmacenamientoScreen} />
           <Stack.Screen name="Bolsillos" component={BolsillosScreen} />
+          {/* El Conversor salió de la barra de pestañas: se abre desde el botón
+              del encabezado de Inicio. */}
+          <Stack.Screen name="Conversor" component={ConversorScreen} />
           {/* Reentrada al tutorial desde Ajustes -> "Ver tutorial de nuevo".
               OnboardingScreen recibe "navigation" automáticamente por ser
               una pantalla de Stack, y usa navigation.goBack() como fallback

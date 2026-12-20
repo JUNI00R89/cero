@@ -9,7 +9,7 @@ import { useTheme } from '../context/ThemeContext';
 import { MONEDAS, obtenerTasas, convertir, obtenerSimbolo } from '../services/tasasCambio';
 import SeccionMercado from '../components/SeccionMercado';
 
-export default function ConversorScreen() {
+export default function ConversorScreen({ navigation }) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -56,7 +56,17 @@ export default function ConversorScreen() {
     <View style={[styles.root, { backgroundColor: theme.background }]}>
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + 14, borderBottomColor: theme.border }]}>
-        <Feather name="refresh-cw" size={20} color={theme.textPrimary} />
+        {navigation?.canGoBack() ? (
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityLabel="Volver"
+          >
+            <Feather name="arrow-left" size={22} color={theme.textPrimary} />
+          </TouchableOpacity>
+        ) : (
+          <Feather name="refresh-cw" size={20} color={theme.textPrimary} />
+        )}
         <Text style={[styles.headerTitulo, { color: theme.textPrimary }]}>Conversor</Text>
         {fechaTasas && (
           <Text style={[styles.headerFecha, { color: theme.textMuted }]}>
