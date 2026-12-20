@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '../constants/storageKeys';
 import { COLORES_ACENTO } from '../constants/coloresAcento';
@@ -87,6 +87,17 @@ export function ThemeProvider({ children }) {
   // Los servicios sin React (notificaciones, consejos, PDF) formatean con
   // la misma moneda y tasas.
   configurarMoneda(moneda, tasas);
+
+  // Al cambiar de moneda (y ya con sus tasas) se redibujan los widgets para
+  // que no se queden con la anterior. Se carga con require para no crear un
+  // ciclo de imports (los widgets importan servicios que usan este módulo).
+  const listoParaWidgets = moneda === 'COP' || !!tasas;
+  const primeraVez = useRef(true);
+  useEffect(() => {
+    if (!listoParaWidgets) return;
+    if (primeraVez.current) { primeraVez.current = false; return; } // App.js ya los refresca al abrir
+    require('../widgets/renderizarWidgets').refrescarWidgets();
+  }, [moneda, listoParaWidgets]);
 
   const formatear = useCallback(
     (montoCOP, opciones) => formatearDinero(montoCOP, { moneda, tasas, ...opciones }),
