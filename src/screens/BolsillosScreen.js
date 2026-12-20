@@ -11,7 +11,7 @@ import { obtenerBolsillos, crearBolsillo, editarBolsillo, eliminarBolsillo } fro
 import { BANCOS } from '../constants/bancos';
 
 export default function BolsillosScreen() {
-  const { theme } = useTheme();
+  const { theme, formatear } = useTheme();
   const insets = useSafeAreaInsets();
   const [bolsillos, setBolsillos] = useState([]);
   const [modalVisible, setModalVisible] = useState(false);
@@ -102,7 +102,7 @@ export default function BolsillosScreen() {
               <Text style={[styles.cardBanco, { color: theme.textSecondary }]}>{b.banco}</Text>
             </View>
             <Text style={[styles.cardSaldo, { color: theme.accent }]}>
-              ${Number(b.saldo).toLocaleString('es-CO')}
+              {formatear(Number(b.saldo))}
             </Text>
             <TouchableOpacity onPress={() => confirmarEliminar(b)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={{ marginLeft: 10 }}>
               <Feather name="trash-2" size={16} color={theme.textMuted} />

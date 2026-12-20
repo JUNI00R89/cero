@@ -1,7 +1,9 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '../constants/storageKeys';
 import { COLORES_ACENTO } from '../constants/coloresAcento';
+import { obtenerTasas } from '../services/tasasCambio';
+import { configurarMoneda, formatearDinero } from '../utils/moneda';
 
 export { COLORES_ACENTO };
 
@@ -41,6 +43,9 @@ export function ThemeProvider({ children }) {
   const [colorKey, setColorKeyState]  = useState('blanco');
   const [moneda, setMonedaState]      = useState('COP');
   const [nombreUsuario, setNombreUsuarioState] = useState('');
+  // Tasas de cambio para mostrar los montos (guardados en COP) en la moneda
+  // elegida. Solo se piden si la moneda no es COP.
+  const [tasas, setTasas]             = useState(null);
   const [cargado, setCargado]         = useState(false);
 
   useEffect(() => {
@@ -71,6 +76,33 @@ export function ThemeProvider({ children }) {
       }
     })();
   }, []);
+
+  useEffect(() => {
+    if (moneda === 'COP') return undefined;
+    let activo = true;
+    obtenerTasas().then((t) => { if (activo) setTasas(t); });
+    return () => { activo = false; };
+  }, [moneda]);
+
+  // Los servicios sin React (notificaciones, consejos, PDF) formatean con
+  // la misma moneda y tasas.
+  configurarMoneda(moneda, tasas);
+
+  // Al cambiar de moneda (y ya con sus tasas) se redibujan los widgets para
+  // que no se queden con la anterior. Se carga con require para no crear un
+  // ciclo de imports (los widgets importan servicios que usan este módulo).
+  const listoParaWidgets = moneda === 'COP' || !!tasas;
+  const primeraVez = useRef(true);
+  useEffect(() => {
+    if (!listoParaWidgets) return;
+    if (primeraVez.current) { primeraVez.current = false; return; } // App.js ya los refresca al abrir
+    require('../widgets/renderizarWidgets').refrescarWidgets();
+  }, [moneda, listoParaWidgets]);
+
+  const formatear = useCallback(
+    (montoCOP, opciones) => formatearDinero(montoCOP, { moneda, tasas, ...opciones }),
+    [moneda, tasas]
+  );
 
   const toggleModo = () => {
     setModo((m) => {
@@ -119,7 +151,7 @@ export function ThemeProvider({ children }) {
   if (!cargado) return null;
 
   return (
-    <ThemeContext.Provider value={{ theme, modo, toggleModo, colorKey, setColorKey, moneda, setMoneda, nombreUsuario, setNombreUsuario }}>
+    <ThemeContext.Provider value={{ theme, modo, toggleModo, colorKey, setColorKey, moneda, setMoneda, tasas, formatear, nombreUsuario, setNombreUsuario }}>
       {children}
     </ThemeContext.Provider>
   );
@@ -127,4 +159,13 @@ export function ThemeProvider({ children }) {
 
 export function useTheme() {
   return useContext(ThemeContext);
+}
+
+// Formato de dinero en la moneda elegida (ver utils/moneda.js):
+//   const { formatear } = useMoneda();
+//   formatear(12500)                → "$12.500" en COP, "US$3,05" en USD
+//   formatear(-500, { signo: true }) → "−$500"
+export function useMoneda() {
+  const { moneda, tasas, formatear } = useContext(ThemeContext);
+  return { moneda, tasas, formatear };
 }

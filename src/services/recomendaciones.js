@@ -15,6 +15,7 @@ import { obtenerGastosFijos } from './gastosFijos';
 import { obtenerMetas } from './metas';
 import { calcularAporteRecomendado } from './metasCalculo';
 import { formatearFechaLocal, fechaLocalConOffset } from '../utils/fechas';
+import { formatearDinero } from '../utils/moneda';
 
 const USUARIO_ID = 1;
 
@@ -27,7 +28,8 @@ const MONTO_MINIMO_RELEVANTE = 20000;
 const PCT_SUBIDA_ALERTA = 30;
 const PCT_BAJADA_FELICITAR = 25;
 
-const formato = (n) => `$${Math.round(n).toLocaleString('es-CO')}`;
+// En la moneda elegida en Ajustes (ver utils/moneda.js).
+const formato = (n) => formatearDinero(n);
 const esGasto = (t) => t.tipo === 'GASTO';
 
 function redondearArriba(n, paso = 10000) {

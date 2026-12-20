@@ -11,7 +11,7 @@ function inicioSemana(fecha) {
 }
 
 export default function ResumenSemanal({ transacciones }) {
-  const { theme } = useTheme();
+  const { theme, formatear } = useTheme();
 
   const resumen = useMemo(() => {
     const hoy = new Date();
@@ -52,7 +52,7 @@ export default function ResumenSemanal({ transacciones }) {
       </View>
 
       <Text style={[styles.monto, { color: theme.textPrimary }]}>
-        ${resumen.gastoActual.toLocaleString('es-CO')}
+        {formatear(resumen.gastoActual)}
       </Text>
 
       {resumen.variacionPct !== null ? (

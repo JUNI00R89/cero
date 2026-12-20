@@ -7,7 +7,7 @@ import { useTheme } from '../context/ThemeContext';
 import { obtenerDeudas } from '../services/deudas';
 
 export default function DeudasResumen() {
-  const { theme } = useTheme();
+  const { theme, formatear } = useTheme();
   const navigation = useNavigation();
   const [meDeben, setMeDeben] = useState(0);
   const [yoDebo, setYoDebo] = useState(0);
@@ -46,14 +46,14 @@ export default function DeudasResumen() {
           <Feather name="arrow-down-left" size={14} color={theme.textSecondary} />
           <Text style={[styles.filaLabel, { color: theme.textSecondary }]}>Te deben</Text>
           <Text style={[styles.filaMonto, { color: theme.textPrimary }]}>
-            ${meDeben.toLocaleString('es-CO')}
+            {formatear(meDeben)}
           </Text>
         </View>
         <View style={styles.fila}>
           <Feather name="arrow-up-right" size={14} color={theme.textSecondary} />
           <Text style={[styles.filaLabel, { color: theme.textSecondary }]}>Debes</Text>
           <Text style={[styles.filaMonto, { color: theme.textPrimary }]}>
-            ${yoDebo.toLocaleString('es-CO')}
+            {formatear(yoDebo)}
           </Text>
         </View>
       </View>

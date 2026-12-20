@@ -12,7 +12,7 @@ const CUENTAS = [
 ];
 
 export default function CuentasResumen({ transacciones }) {
-  const { theme } = useTheme();
+  const { theme, formatear } = useTheme();
 
   const saldos = useMemo(() => {
     return CUENTAS.map((c) => {
@@ -42,7 +42,7 @@ export default function CuentasResumen({ transacciones }) {
           <View>
             <Text style={[styles.label, { color: theme.textSecondary }]} numberOfLines={1}>{c.key}</Text>
             <Text style={[styles.saldo, { color: theme.textPrimary }]} numberOfLines={1}>
-              {c.saldo < 0 ? '−' : ''}${Math.abs(c.saldo).toLocaleString('es-CO')}
+              {c.saldo < 0 ? '−' : ''}{formatear(Math.abs(c.saldo))}
             </Text>
           </View>
         </View>

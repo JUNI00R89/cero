@@ -10,7 +10,7 @@ function mesActualISO() {
 }
 
 export default function GastoHormiga({ transacciones }) {
-  const { theme } = useTheme();
+  const { theme, formatear } = useTheme();
 
   const resumen = useMemo(() => {
     const mes = mesActualISO();
@@ -36,11 +36,11 @@ export default function GastoHormiga({ transacciones }) {
       <View style={{ flex: 1 }}>
         <Text style={[styles.titulo, { color: theme.textPrimary }]}>Gasto hormiga</Text>
         <Text style={[styles.texto, { color: theme.textSecondary }]}>
-          Gastaste ${resumen.total.toLocaleString('es-CO')} en {resumen.cantidad} compras pequeñas este mes
+          Gastaste {formatear(resumen.total)} en {resumen.cantidad} compras pequeñas este mes
         </Text>
         {resumen.proyeccionAnual > 0 && (
           <Text style={[styles.proyeccion, { color: theme.textMuted }]}>
-            A este ritmo, representarían ~${resumen.proyeccionAnual.toLocaleString('es-CO')} al año
+            A este ritmo, representarían ~{formatear(resumen.proyeccionAnual)} al año
           </Text>
         )}
       </View>

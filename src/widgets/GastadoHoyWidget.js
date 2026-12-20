@@ -1,11 +1,10 @@
 import React from 'react';
 import { FlexWidget, TextWidget } from 'react-native-android-widget';
+import { formatearDinero } from '../utils/moneda';
 
-function formatoMonto(n) {
-  const entero = Math.round(Math.abs(Number(n) || 0));
-  const conPuntos = entero.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return '$' + conPuntos;
-}
+// En la moneda elegida en Ajustes. El task handler la carga antes de dibujar
+// (cargarMonedaGuardada) porque el widget corre sin la app abierta.
+const formatoMonto = (n) => formatearDinero(Math.abs(Number(n) || 0));
 // AQUI EL WIDGET ESTA MELO
 // Elige texto blanco o negro según qué tanto contraste dé mejor resultado
 // contra el color de acento elegido por el usuario (para que el "+" y la

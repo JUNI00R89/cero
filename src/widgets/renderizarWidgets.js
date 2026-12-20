@@ -8,6 +8,7 @@ import { GastadoHoyWidget } from './GastadoHoyWidget';
 import { ConsejoSemanaWidget } from './ConsejoSemanaWidget';
 import { calcularDatosWidget } from '../utils/widgetData';
 import { obtenerConsejos } from '../services/recomendaciones';
+import { cargarMonedaGuardada } from '../utils/moneda';
 
 export const WIDGETS = { GASTADO_HOY: 'GastadoHoy', CONSEJO_SEMANA: 'ConsejoSemana' };
 
@@ -51,6 +52,9 @@ export async function refrescarWidgets(info) {
   if (Platform.OS !== 'android') return;
   try {
     const { requestWidgetUpdate } = require('react-native-android-widget');
+    // Moneda elegida y sus tasas ya cargadas: al abrir la app esto corre
+    // antes de que ThemeContext termine de pedir las tasas.
+    await cargarMonedaGuardada();
     const datos = info ?? (await calcularDatosWidget());
     for (const widgetName of Object.values(WIDGETS)) {
       await requestWidgetUpdate({

@@ -26,7 +26,7 @@ function totalesPorCategoria(transacciones, mes) {
 }
 
 export default function DetectorAnomalias({ transacciones }) {
-  const { theme } = useTheme();
+  const { theme, formatear } = useTheme();
 
   const anomalias = useMemo(() => {
     const actual = totalesPorCategoria(transacciones, mesISO(0));
@@ -59,7 +59,7 @@ export default function DetectorAnomalias({ transacciones }) {
       {anomalias.map((a) => (
         <Text key={a.categoria} style={[styles.texto, { color: theme.textSecondary }]}>
           <Text style={{ fontWeight: '700', color: theme.textPrimary }}>{a.categoria}</Text>
-          {' '}subió {Math.round(a.cambioPct)}% vs. el mes pasado (${a.gastoActual.toLocaleString('es-CO')} de ${a.gastoAnterior.toLocaleString('es-CO')})
+          {' '}subió {Math.round(a.cambioPct)}% vs. el mes pasado ({formatear(a.gastoActual)} de {formatear(a.gastoAnterior)})
         </Text>
       ))}
     </View>

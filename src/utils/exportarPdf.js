@@ -1,5 +1,6 @@
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
+import { formatearDinero as formatear } from './moneda';
 
 function filaHtml(t) {
   const tipoLabel = t.tipo === 'GASTO' ? 'Gasto' : 'Ingreso';
@@ -9,7 +10,7 @@ function filaHtml(t) {
     <td>${tipoLabel}</td>
     <td>${t.descripcion || ''}</td>
     <td>${t.categoria?.nombre || ''}</td>
-    <td style="text-align:right">${signo}$${Number(t.monto).toLocaleString('es-CO')}</td>
+    <td style="text-align:right">${signo}${formatear(Number(t.monto))}</td>
   </tr>`;
 }
 
@@ -46,9 +47,9 @@ export async function exportarTransaccionesPDF(transacciones) {
       <h1>Wallet — Historial de transacciones</h1>
       <div class="fecha">Generado el ${fecha}</div>
       <div class="resumen">
-        <div class="card"><div class="label">Balance</div><div class="valor">${balance >= 0 ? '+' : '-'}$${Math.abs(balance).toLocaleString('es-CO')}</div></div>
-        <div class="card"><div class="label">Ingresos</div><div class="valor">+$${totalIngresos.toLocaleString('es-CO')}</div></div>
-        <div class="card"><div class="label">Gastos</div><div class="valor">-$${totalGastos.toLocaleString('es-CO')}</div></div>
+        <div class="card"><div class="label">Balance</div><div class="valor">${balance >= 0 ? '+' : '-'}${formatear(Math.abs(balance))}</div></div>
+        <div class="card"><div class="label">Ingresos</div><div class="valor">+${formatear(totalIngresos)}</div></div>
+        <div class="card"><div class="label">Gastos</div><div class="valor">-${formatear(totalGastos)}</div></div>
       </div>
       <table>
         <thead><tr><th>Fecha</th><th>Tipo</th><th>Descripción</th><th>Categoría</th><th style="text-align:right">Monto</th></tr></thead>

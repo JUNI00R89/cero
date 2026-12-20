@@ -12,7 +12,7 @@ import {
 const COLOR_ATRASADO = '#ef4444';
 
 export default function GastosFijos() {
-  const { theme } = useTheme();
+  const { theme, formatear } = useTheme();
   const [gastos, setGastos] = useState([]);
   const [categorias, setCategorias] = useState([]);
   const [modalCrear, setModalCrear] = useState(false);
@@ -155,7 +155,7 @@ export default function GastosFijos() {
             <Text style={[styles.resumen, { color: hayAtrasados ? COLOR_ATRASADO : theme.textSecondary }]}>
               {pendientes.length === 0
                 ? 'Todos al día este mes ✓'
-                : `${pendientes.length} pendiente${pendientes.length > 1 ? 's' : ''} · $${totalPendiente.toLocaleString('es-CO')}`}
+                : `${pendientes.length} pendiente${pendientes.length > 1 ? 's' : ''} · ${formatear(totalPendiente)}`}
             </Text>
           </View>
 
@@ -178,7 +178,7 @@ export default function GastosFijos() {
                     styles.filaDetalle,
                     { color: gasto.atrasado && !gasto.pagadoEsteMes ? COLOR_ATRASADO : theme.textMuted },
                   ]}>
-                    ${gasto.monto.toLocaleString('es-CO')} · día {gasto.diaMes} ·{' '}
+                    {formatear(gasto.monto)} · día {gasto.diaMes} ·{' '}
                     {gasto.pagadoEsteMes ? 'Pagado' : gasto.atrasado ? 'Atrasado' : 'Pendiente'}
                   </Text>
                 </View>
