@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '../constants/storageKeys';
 import { COLORES_ACENTO } from '../constants/coloresAcento';
 import { obtenerTasas } from '../services/tasasCambio';
-import { configurarMoneda, formatearDinero } from '../utils/moneda';
+import { configurarMoneda, formatearDinero, aCOP as aCOPBase, montoParaEditar as montoParaEditarBase, simboloEntrada } from '../utils/moneda';
 
 export { COLORES_ACENTO };
 
@@ -104,6 +104,17 @@ export function ThemeProvider({ children }) {
     [moneda, tasas]
   );
 
+  // Campos de dinero: se escribe en la moneda elegida y se guarda en COP.
+  const aCOP = useCallback(
+    (texto, opciones) => aCOPBase(texto, { moneda, tasas, ...opciones }),
+    [moneda, tasas]
+  );
+  const montoParaEditar = useCallback(
+    (montoCOP) => montoParaEditarBase(montoCOP, { moneda, tasas }),
+    [moneda, tasas]
+  );
+  const simboloMoneda = simboloEntrada({ moneda, tasas });
+
   const toggleModo = () => {
     setModo((m) => {
       const nuevo = m === 'dark' ? 'light' : 'dark';
@@ -151,7 +162,7 @@ export function ThemeProvider({ children }) {
   if (!cargado) return null;
 
   return (
-    <ThemeContext.Provider value={{ theme, modo, toggleModo, colorKey, setColorKey, moneda, setMoneda, tasas, formatear, nombreUsuario, setNombreUsuario }}>
+    <ThemeContext.Provider value={{ theme, modo, toggleModo, colorKey, setColorKey, moneda, setMoneda, tasas, formatear, aCOP, montoParaEditar, simboloMoneda, nombreUsuario, setNombreUsuario }}>
       {children}
     </ThemeContext.Provider>
   );
@@ -166,6 +177,6 @@ export function useTheme() {
 //   formatear(12500)                → "$12.500" en COP, "US$3,05" en USD
 //   formatear(-500, { signo: true }) → "−$500"
 export function useMoneda() {
-  const { moneda, tasas, formatear } = useContext(ThemeContext);
-  return { moneda, tasas, formatear };
+  const { moneda, tasas, formatear, aCOP, montoParaEditar, simboloMoneda } = useContext(ThemeContext);
+  return { moneda, tasas, formatear, aCOP, montoParaEditar, simboloMoneda };
 }

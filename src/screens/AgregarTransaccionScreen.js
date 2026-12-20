@@ -58,14 +58,14 @@ export default function AgregarTransaccionScreen({ navigation, route }) {
   // nunca se guarda solo, llega aquí para que el usuario confirme o edite
   // antes de tocar "Guardar", igual que cualquier otra transacción nueva.
   const pagoPrellenado = route?.params?.prellenado || null;
-  const { theme, formatear } = useTheme();
+  const { theme, formatear, aCOP, montoParaEditar, simboloMoneda } = useTheme();
   const { esTablet } = useResponsiveLayout();
   const insets = useSafeAreaInsets();
 
   const [categorias, setCategorias] = useState([]);
   const [modalCategoriaVisible, setModalCategoriaVisible] = useState(false);
 
-  const [monto, setMonto]           = useState(transaccionEditar ? String(transaccionEditar.monto) : pagoPrellenado ? String(pagoPrellenado.monto) : '');
+  const [monto, setMonto]           = useState(transaccionEditar ? montoParaEditar(transaccionEditar.monto) : pagoPrellenado ? montoParaEditar(pagoPrellenado.monto) : '');
   const [descripcion, setDescripcion] = useState(transaccionEditar?.descripcion || pagoPrellenado?.descripcion || '');
   const [tipo, setTipo]             = useState(transaccionEditar?.tipo || pagoPrellenado?.tipo || 'GASTO');
   const [categoriaId, setCategoriaId] = useState(null);
@@ -112,12 +112,12 @@ export default function AgregarTransaccionScreen({ navigation, route }) {
 
   const impacto = useMemo(() => {
     if (transaccionEditar || !esGasto || !datosPresupuesto) return null;
-    const valor = parseFloat(monto);
+    const valor = aCOP(monto);
     if (!valor || valor <= 0) return null;
     const resultado = simularImpacto(datosPresupuesto, valor);
     if (resultado.diasQueConsume < UMBRAL_IMPACTO_DIAS) return null;
     return resultado;
-  }, [monto, esGasto, datosPresupuesto, transaccionEditar]);
+  }, [monto, esGasto, datosPresupuesto, transaccionEditar, aCOP]);
 
   const guardar = async () => {
     if (guardando) return;
@@ -125,12 +125,19 @@ export default function AgregarTransaccionScreen({ navigation, route }) {
       Alert.alert('Campos incompletos', 'Por favor completa el monto y la descripción.');
       return;
     }
+    // Se escribe en la moneda elegida y se guarda en COP. Si el monto venía
+    // precargado y no se tocó, se conserva el original exacto.
+    const montoCOP = aCOP(monto, { original: transaccionEditar?.monto ?? pagoPrellenado?.monto });
+    if (!Number.isFinite(montoCOP) || montoCOP <= 0) {
+      Alert.alert('Monto inválido', 'Escribe un monto mayor a cero.');
+      return;
+    }
 
     setGuardando(true);
     const categoriaObj = categorias.find((c) => c.id === categoriaId);
 
     const payload = {
-      monto:       parseFloat(monto),
+      monto:       montoCOP,
       descripcion,
       tipo,
       fecha:       transaccionEditar?.fecha || fechaLocalHoy(),
@@ -221,7 +228,7 @@ export default function AgregarTransaccionScreen({ navigation, route }) {
 
         <View style={[styles.montoCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <Text style={[styles.montoPrefix, { color: theme.textPrimary }]}>
-            {esGasto ? '−' : '+'}$
+            {esGasto ? '−' : '+'}{simboloMoneda}
           </Text>
           <TextInput
             style={[styles.montoInput, { color: theme.textPrimary }]}

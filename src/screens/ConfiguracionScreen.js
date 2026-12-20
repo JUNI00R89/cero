@@ -27,7 +27,7 @@ const USUARIO_ID = 1;
 const CATEGORIAS_PRESUPUESTO = ['Comida', 'Transporte', 'Entretenimiento', 'Salud', 'Hogar', 'Otro'];
 
 export default function ConfiguracionScreen({ navigation }) {
-  const { theme, modo, toggleModo, colorKey, setColorKey, moneda, setMoneda, formatear } = useTheme();
+  const { theme, modo, toggleModo, colorKey, setColorKey, moneda, setMoneda, formatear, aCOP, montoParaEditar } = useTheme();
   const { esTablet } = useResponsiveLayout();
   const insets = useSafeAreaInsets();
 
@@ -89,11 +89,11 @@ export default function ConfiguracionScreen({ navigation }) {
 
   const abrirEdicion = (categoria) => {
     setEditando(categoria);
-    setValorTemp(presupuestos[categoria] ? String(presupuestos[categoria]) : '');
+    setValorTemp(presupuestos[categoria] ? montoParaEditar(presupuestos[categoria]) : '');
   };
 
   const guardarEdicion = async () => {
-    const numero = parseFloat(valorTemp);
+    const numero = aCOP(valorTemp, { original: presupuestos[editando] });
     if (!isNaN(numero) && numero > 0) {
       const nuevos = await guardarPresupuesto(editando, numero);
       setPresupuestos(nuevos);

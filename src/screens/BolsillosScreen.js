@@ -11,7 +11,7 @@ import { obtenerBolsillos, crearBolsillo, editarBolsillo, eliminarBolsillo } fro
 import { BANCOS } from '../constants/bancos';
 
 export default function BolsillosScreen() {
-  const { theme, formatear } = useTheme();
+  const { theme, formatear, aCOP, montoParaEditar } = useTheme();
   const insets = useSafeAreaInsets();
   const [bolsillos, setBolsillos] = useState([]);
   const [modalVisible, setModalVisible] = useState(false);
@@ -40,7 +40,7 @@ export default function BolsillosScreen() {
     setEditando(b);
     setNombre(b.nombre);
     setBanco(b.banco);
-    setSaldo(String(b.saldo));
+    setSaldo(montoParaEditar(b.saldo));
     setModalVisible(true);
   };
 
@@ -50,9 +50,9 @@ export default function BolsillosScreen() {
       return;
     }
     if (editando) {
-      await editarBolsillo(editando.id, { nombre: nombre.trim(), banco, saldo });
+      await editarBolsillo(editando.id, { nombre: nombre.trim(), banco, saldo: aCOP(saldo, { original: editando.saldo }) || 0 });
     } else {
-      await crearBolsillo({ nombre, banco, saldo });
+      await crearBolsillo({ nombre, banco, saldo: aCOP(saldo) || 0 });
     }
     setModalVisible(false);
     await cargar();

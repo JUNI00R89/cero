@@ -70,7 +70,7 @@ function parsearEntrada(texto) {
 const NOMBRES_CAT = { 1:'Comida', 2:'Transporte', 3:'Entretenimiento', 4:'Salud', 5:'Hogar', 6:'Otro' };
 
 export default function EntradaRapida({ onGuardado }) {
-  const { theme, formatear } = useTheme();
+  const { theme, formatear, aCOP } = useTheme();
   const [texto, setTexto] = useState('');
   const [vista, setVista] = useState(null);  // preview antes de guardar
   const [guardando, setGuardando] = useState(false);
@@ -85,7 +85,8 @@ export default function EntradaRapida({ onGuardado }) {
       );
       return;
     }
-    setVista(resultado);
+    // El número se escribe en la moneda elegida; se guarda en COP.
+    setVista({ ...resultado, monto: aCOP(String(resultado.monto)) });
   };
 
   const guardar = async () => {

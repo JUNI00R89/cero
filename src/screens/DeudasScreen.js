@@ -13,7 +13,7 @@ import DeudaDetalleModal from '../components/DeudaDetalleModal';
 import { fechaLocalHoy, horaLocalAhora } from '../utils/fechas';
 
 export default function DeudasScreen({ navigation }) {
-  const { theme, formatear } = useTheme();
+  const { theme, formatear, aCOP } = useTheme();
   const insets = useSafeAreaInsets();
 
   const [deudas, setDeudas] = useState([]);
@@ -45,9 +45,14 @@ export default function DeudasScreen({ navigation }) {
       Alert.alert('Campos incompletos', 'Completa el nombre y el monto.');
       return;
     }
+    const montoCOP = aCOP(monto); // escrito en la moneda elegida
+    if (!Number.isFinite(montoCOP) || montoCOP <= 0) {
+      Alert.alert('Monto inválido', 'Escribe un monto mayor a cero.');
+      return;
+    }
     await guardarDeuda({
       persona: persona.trim(),
-      monto: parseFloat(monto),
+      monto: montoCOP,
       descripcion: descripcion.trim(),
       tipo,
       fecha: fechaLocalHoy(),
