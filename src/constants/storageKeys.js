@@ -63,7 +63,7 @@ export const ETIQUETAS_STORAGE = {
   [STORAGE_KEYS.RECORDATORIOS]:         'Recordatorios de pago',
   [STORAGE_KEYS.DEUDAS]:                'Deudas',
   [STORAGE_KEYS.DATOS_PAGO]:            'Datos para cobrar',
-  [STORAGE_KEYS.META_AHORRO]:           'Meta de ahorro',
+  [STORAGE_KEYS.META_AHORRO]:           'Metas de ahorro',
   [STORAGE_KEYS.PRESUPUESTOS]:          'Presupuestos',
   [STORAGE_KEYS.APP_PIN]:               'PIN de bloqueo',
   [STORAGE_KEYS.APP_BLOQUEO_ACTIVO]:    'Estado de bloqueo',

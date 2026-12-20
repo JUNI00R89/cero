@@ -12,6 +12,8 @@ function tamanoEnBytes(str) {
 
 function contarRegistros(key, valorParsed) {
   if (Array.isArray(valorParsed)) return valorParsed.length;
+  // META_AHORRO ahora es una lista (cae arriba); el objeto suelto es el
+  // formato viejo de una sola meta, todavía sin migrar.
   if ((key === STORAGE_KEYS.DATOS_PAGO || key === STORAGE_KEYS.META_AHORRO) && valorParsed) return 1;
   return null;
 }

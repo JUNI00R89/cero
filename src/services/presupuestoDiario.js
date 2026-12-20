@@ -10,7 +10,7 @@
 import { listar } from './offlineTransacciones';
 import { obtenerGastosFijos } from './gastosFijos';
 import { obtenerRecordatorios } from './recordatorios';
-import { obtenerMeta } from './metas';
+import { obtenerMetas } from './metas';
 import { calcularAporteRecomendado } from './metasCalculo';
 import { fechaLocalHoy } from '../utils/fechas';
 
@@ -50,11 +50,11 @@ async function calcularPagosPendientesDelMes() {
   return totalFijos + totalRecordatorios;
 }
 
+// Suma el aporte mensual recomendado de TODAS las metas activas. Las metas
+// ya cumplidas aportan 0 (su "restante" es 0).
 async function calcularAhorroProgramadoDelMes() {
-  const meta = await obtenerMeta();
-  if (!meta) return 0;
-  const { aporteMensual } = calcularAporteRecomendado(meta);
-  return aporteMensual;
+  const metas = await obtenerMetas();
+  return metas.reduce((acc, meta) => acc + calcularAporteRecomendado(meta).aporteMensual, 0);
 }
 
 export async function calcularCuantoPuedoGastar(transaccionesYaCargadas) {

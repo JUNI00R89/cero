@@ -17,10 +17,10 @@ export default function MetaAhorroScreen() {
       <View style={[styles.header, { paddingTop: insets.top + 14, borderBottomColor: theme.border }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Feather name="flag" size={20} color={theme.textPrimary} />
-          <Text style={[styles.headerTitulo, { color: theme.textPrimary }]}>Meta de ahorro</Text>
+          <Text style={[styles.headerTitulo, { color: theme.textPrimary }]}>Metas de ahorro</Text>
         </View>
         <Text style={[styles.headerDesc, { color: theme.textSecondary }]}>
-          Define un objetivo y sigue tu progreso
+          Define tus objetivos y sigue tu progreso
         </Text>
       </View>
 
