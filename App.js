@@ -4,9 +4,9 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
   AppState, View, Text, TextInput, TouchableOpacity,
-  StyleSheet, KeyboardAvoidingView, Platform,
+  StyleSheet, KeyboardAvoidingView, Platform, Easing,
 } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import BarraNavegacion from './src/components/BarraNavegacion';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -35,31 +35,37 @@ const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
 function HomeTabs() {
-  const { theme, modo } = useTheme();
+  const { theme } = useTheme();
 
   return (
     <Tab.Navigator
-   screenOptions={({ route }) => ({
-  headerShown: false,
-  tabBarStyle: {
-    backgroundColor: theme.surface,
-    borderTopColor: theme.border,
-  },
-    tabBarActiveTintColor: theme.accent,
-  tabBarInactiveTintColor: theme.textSecondary,
-  tabBarIcon: ({ color, size }) => {
-    let iconName;
-    if (route.name === 'Inicio') iconName = 'home';
-    else if (route.name === 'Calendario') iconName = 'calendar';
-    else if (route.name === 'Metas') iconName = 'flag';
-          else if (route.name === 'Conversor') iconName = 'refresh-cw';
-    else if (route.name === 'Configuracion') iconName = 'settings';
-    return <Feather name={iconName} size={size} color={color} />;
-  },
-  sceneStyleInterpolator: ({ current }) => ({
-    sceneStyle: { opacity: current.progress },
-  }),
-})}
+      tabBar={(props) => <BarraNavegacion {...props} />}
+      screenOptions={{
+        headerShown: false,
+        // Fondo fijo en cada vista: sin él, al cambiar de pestaña se ve el
+        // fondo blanco de la ventana de Android (el "destello").
+        sceneStyle: { backgroundColor: theme.background },
+        // La vista nueva entra desvaneciéndose y deslizándose un poco desde
+        // el lado de su pestaña; la anterior sale hacia el lado contrario.
+        transitionSpec: {
+          animation: 'timing',
+          config: { duration: 240, easing: Easing.out(Easing.cubic) },
+        },
+        sceneStyleInterpolator: ({ current }) => ({
+          sceneStyle: {
+            opacity: current.progress.interpolate({
+              inputRange: [-1, -0.5, 0, 0.5, 1],
+              outputRange: [0, 0, 1, 0, 0],
+            }),
+            transform: [{
+              translateX: current.progress.interpolate({
+                inputRange: [-1, 0, 1],
+                outputRange: [-40, 0, 40],
+              }),
+            }],
+          },
+        }),
+      }}
     >
       <Tab.Screen name="Inicio" component={HomeScreen} />
       <Tab.Screen name="Calendario" component={CalendarioScreen} />
@@ -96,7 +102,9 @@ function AppNavegador() {
     : { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: theme.background, card: theme.surface, text: theme.textPrimary, border: theme.border } };
 
   return (
-    <>
+    // Fondo del tema detrás de toda la navegación: la ventana de Android es
+    // blanca, y se asomaba en cada transición.
+    <View style={{ flex: 1, backgroundColor: theme.background }}>
       <StatusBar style={modo === 'dark' ? 'light' : 'dark'} />
 <NavigationContainer theme={navTheme} linking={linking}>
        <Stack.Navigator
@@ -126,7 +134,7 @@ function AppNavegador() {
           <Stack.Screen name="Tutorial" component={OnboardingScreen} />
         </Stack.Navigator>
       </NavigationContainer>
-    </>
+    </View>
   );
 }
 
@@ -186,7 +194,7 @@ function AppConBloqueo() {
   const [mostrarPreguntaNombre, setMostrarPreguntaNombre] = useState(false);
   const [bloqueado, setBloqueado] = useState(false);
   const [bloqueoActivo, setBloqueoActivo] = useState(false);
-  const { setNombreUsuario } = useTheme();
+  const { setNombreUsuario, theme } = useTheme();
 
   const revisarBloqueo = async () => {
     const activo = await tieneBloqueoActivo();
@@ -244,7 +252,7 @@ function AppConBloqueo() {
     await revisarBloqueo();
   };
 
-  if (cargandoInicio) return null;
+  if (cargandoInicio) return <View style={{ flex: 1, backgroundColor: theme.background }} />;
 
   if (mostrarTutorial) {
     return <OnboardingScreen onTerminar={terminarTutorial} />;
