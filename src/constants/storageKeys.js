@@ -53,6 +53,8 @@ export const STORAGE_KEYS = {
   // cuenta como activo. La hora se guarda como número (0-23).
   RECORDATORIO_GASTO_ACTIVO: 'RECORDATORIO_GASTO_ACTIVO_V1',
   RECORDATORIO_GASTO_HORA:   'RECORDATORIO_GASTO_HORA_V1',
+  // Resumen de la semana que llega el domingo en la tarde. Sin valor = activo.
+  RESUMEN_SEMANAL_ACTIVO:    'RESUMEN_SEMANAL_ACTIVO_V1',
   // Lista de bolsillos (sub-cuentas) dentro de la categoría "Cuenta":
   // { id, nombre, banco, saldoInicial }. El saldo que ve el usuario se
   // calcula sumando saldoInicial y las transacciones del bolsillo (ver
@@ -90,6 +92,7 @@ export const ETIQUETAS_STORAGE = {
   [STORAGE_KEYS.NOTIFICACION_PERMANENTE_ACTIVA]: 'Notificación fija de gastado hoy',
   [STORAGE_KEYS.RECORDATORIO_GASTO_ACTIVO]: 'Recordatorio diario de gastos activo',
   [STORAGE_KEYS.RECORDATORIO_GASTO_HORA]: 'Hora del recordatorio diario de gastos',
+  [STORAGE_KEYS.RESUMEN_SEMANAL_ACTIVO]: 'Resumen semanal del domingo activo',
   [STORAGE_KEYS.BOLSILLOS]: 'Bolsillos',
   [STORAGE_KEYS.FONDO_EMERGENCIA_DESCARTADO]: 'Sugerencia de fondo de emergencia descartada',
 };

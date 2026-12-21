@@ -21,6 +21,7 @@ import { activarDetectorPagos, desactivarDetectorPagos } from '../services/notif
 import {
   activarNotificacionPermanente, desactivarNotificacionPermanente, estaActivaNotificacionPermanente,
   obtenerConfigRecordatorioGasto, guardarConfigRecordatorioGasto, HORA_RECORDATORIO_DEFECTO,
+  estaActivoResumenSemanal, guardarResumenSemanalActivo,
 } from '../services/notificaciones';
 
 // Horas que se ofrecen para el recordatorio diario de gastos.
@@ -64,9 +65,21 @@ export default function ConfiguracionScreen({ navigation }) {
   const [notifPermanenteActiva, setNotifPermanenteActiva] = useState(false);
   const [recordatorio, setRecordatorio] = useState({ activo: true, hora: HORA_RECORDATORIO_DEFECTO });
 
+  const [resumenSemanal, setResumenSemanal] = useState(true);
+
   useEffect(() => {
     obtenerConfigRecordatorioGasto().then(setRecordatorio);
+    estaActivoResumenSemanal().then(setResumenSemanal);
   }, []);
+
+  const cambiarResumenSemanal = async (valor) => {
+    setResumenSemanal(valor);
+    const ok = await guardarResumenSemanalActivo(valor);
+    if (!ok) {
+      setResumenSemanal(!valor);
+      Alert.alert('Permiso necesario', 'Activa las notificaciones para Cero en los ajustes del sistema.');
+    }
+  };
 
   const cambiarRecordatorio = async (cambios) => {
     const anterior = recordatorio;
@@ -342,7 +355,7 @@ const restaurarDesdeArchivo = async () => {
 
       {/* Recordatorio diario: avisa si no se registró ningún gasto */}
       <View style={[styles.seccion, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>Recordatorio diario</Text>
+        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>Avisos</Text>
         <View style={styles.row}>
           <IconoAjuste nombre="clock" color={'#378ADD'} />
           <View style={{ flex: 1 }}>
@@ -377,6 +390,21 @@ const restaurarDesdeArchivo = async () => {
             })}
           </View>
         )}
+        <View style={styles.row}>
+          <IconoAjuste nombre="bar-chart-2" color={'#1D9E75'} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.seccionTitulo, { color: theme.textPrimary }]}>Resumen del domingo</Text>
+            <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>
+              El domingo a las 7 p. m. te cuenta cuánto gastaste en la semana y en qué.
+            </Text>
+          </View>
+          <Switch
+            value={resumenSemanal}
+            onValueChange={cambiarResumenSemanal}
+            trackColor={{ false: theme.border, true: theme.accent }}
+            thumbColor={(resumenSemanal) ? theme.background : "#ffffff"}
+          />
+        </View>
       </View>
 
       {/* Notificación permanente de gastado hoy */}

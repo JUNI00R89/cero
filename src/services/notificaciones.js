@@ -5,6 +5,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '../constants/storageKeys';
 import { calcularDatosWidget } from '../utils/widgetData';
 import { formatearDinero as formatear } from '../utils/moneda';
+import { obtenerDb } from './db';
+import { formatearFechaLocal } from '../utils/fechas';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -170,6 +172,83 @@ export async function sincronizarRecordatorioGasto(registrosHoy) {
     }
   } catch (e) {
     console.log('No se pudo programar el recordatorio de gastos:', e.message);
+  }
+  // El resumen del domingo se recalcula en los mismos momentos.
+  await programarResumenSemanal();
+}
+
+// Resumen del domingo ----------------------------------------------------
+//
+// Llega el domingo a las 7 p. m. con lo gastado de lunes a domingo, la
+// comparación con la semana anterior y la categoría con más gasto. El texto
+// se arma al programarla; como se reprograma al abrir la app y con cada
+// movimiento guardado, el domingo en la tarde ya trae los datos de la semana.
+const ID_RESUMEN_SEMANAL = 'resumen-semanal';
+const HORA_RESUMEN = 19;
+
+export async function estaActivoResumenSemanal() {
+  return (await AsyncStorage.getItem(STORAGE_KEYS.RESUMEN_SEMANAL_ACTIVO)) !== 'false';
+}
+
+export async function guardarResumenSemanalActivo(activo) {
+  if (activo && !(await pedirPermisoNotificaciones())) return false;
+  await AsyncStorage.setItem(STORAGE_KEYS.RESUMEN_SEMANAL_ACTIVO, activo ? 'true' : 'false');
+  await programarResumenSemanal();
+  return true;
+}
+
+async function totalesSemana(db, lunes, domingo) {
+  const fila = await db.getFirstAsync(
+    `SELECT COALESCE(SUM(monto), 0) as total, COUNT(*) as cantidad
+     FROM transacciones WHERE tipo = 'GASTO' AND fecha >= ? AND fecha <= ?`,
+    [formatearFechaLocal(lunes), formatearFechaLocal(domingo)]
+  );
+  return { total: Math.abs(Number(fila?.total) || 0), cantidad: fila?.cantidad || 0 };
+}
+
+export async function programarResumenSemanal() {
+  try {
+    await Notifications.cancelScheduledNotificationAsync(ID_RESUMEN_SEMANAL).catch(() => {});
+    if (!(await estaActivoResumenSemanal())) return;
+
+    // Próximo domingo a las 7 p. m. (hoy si es domingo y aún no son las 7).
+    const ahora = new Date();
+    const domingo = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + ((7 - ahora.getDay()) % 7), HORA_RESUMEN, 0, 0);
+    if (domingo <= ahora) domingo.setDate(domingo.getDate() + 7);
+    const lunes = new Date(domingo.getFullYear(), domingo.getMonth(), domingo.getDate() - 6);
+    const lunesAnterior = new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() - 7);
+    const domingoAnterior = new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() - 1);
+
+    const db = await obtenerDb();
+    const semana = await totalesSemana(db, lunes, domingo);
+    const anterior = await totalesSemana(db, lunesAnterior, domingoAnterior);
+
+    let cuerpo;
+    if (semana.cantidad === 0) {
+      cuerpo = 'Esta semana no registraste gastos. Si gastaste algo, anótalo para no perder la cuenta.';
+    } else {
+      const top = await db.getFirstAsync(
+        `SELECT categoria_nombre as nombre, SUM(ABS(monto)) as total FROM transacciones
+         WHERE tipo = 'GASTO' AND fecha >= ? AND fecha <= ?
+         GROUP BY categoria_nombre ORDER BY total DESC LIMIT 1`,
+        [formatearFechaLocal(lunes), formatearFechaLocal(domingo)]
+      );
+      cuerpo = `Gastaste ${formatear(semana.total)} en ${semana.cantidad} movimiento(s).`;
+      if (anterior.total > 0) {
+        const pct = Math.round(((semana.total - anterior.total) / anterior.total) * 100);
+        if (pct !== 0) cuerpo += ` ${Math.abs(pct)}% ${pct < 0 ? 'menos' : 'más'} que la semana pasada.`;
+        else cuerpo += ' Igual que la semana pasada.';
+      }
+      if (top?.nombre) cuerpo += ` Lo que más pesó: ${top.nombre}.`;
+    }
+
+    await Notifications.scheduleNotificationAsync({
+      identifier: ID_RESUMEN_SEMANAL,
+      content: { title: 'Tu semana en Cero', body: cuerpo },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: domingo },
+    });
+  } catch (e) {
+    console.log('No se pudo programar el resumen semanal:', e.message);
   }
 }
 
