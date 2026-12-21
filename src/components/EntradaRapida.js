@@ -8,6 +8,7 @@ import { useTheme } from '../context/ThemeContext';
 import { crear } from '../services/offlineTransacciones';
 import { fechaLocalHoy, horaLocalAhora } from '../utils/fechas';
 import { sincronizarRecordatorioGasto } from '../services/notificaciones';
+import { revisarPresupuestos } from '../services/avisosPresupuesto';
 
 const USUARIO_ID = 1;
 
@@ -110,6 +111,7 @@ export default function EntradaRapida({ onGuardado }) {
       setVista(null);
       onGuardado?.();
       sincronizarRecordatorioGasto();
+      revisarPresupuestos();
     } catch (e) {
       Alert.alert('Error', 'No se pudo guardar. Verifica tu conexión.');
     } finally {

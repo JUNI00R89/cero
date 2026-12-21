@@ -18,6 +18,7 @@ import { fechaLocalHoy, horaLocalAhora } from '../utils/fechas';
 import { calcularDatosWidget } from '../utils/widgetData';
 import { refrescarWidgets } from '../widgets/renderizarWidgets';
 import { actualizarNotificacionPermanente, sincronizarRecordatorioGasto } from '../services/notificaciones';
+import { revisarPresupuestos } from '../services/avisosPresupuesto';
 import { calcularCuantoPuedoGastar, simularImpacto } from '../services/presupuestoDiario';
 import { obtenerBolsillos } from '../services/bolsillos';
 
@@ -37,6 +38,8 @@ const UMBRAL_IMPACTO_DIAS = 0.5;
 async function actualizarWidgetInmediato() {
   // Con un movimiento guardado hoy, el recordatorio de hoy ya no hace falta.
   await sincronizarRecordatorioGasto();
+  // Avisa si este gasto acerca o pasa el presupuesto de su categoría.
+  await revisarPresupuestos();
   if (Platform.OS !== 'android') return;
   try {
     const info = await calcularDatosWidget();
