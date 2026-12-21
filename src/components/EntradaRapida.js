@@ -7,6 +7,7 @@ import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { crear } from '../services/offlineTransacciones';
 import { fechaLocalHoy, horaLocalAhora } from '../utils/fechas';
+import { sincronizarRecordatorioGasto } from '../services/notificaciones';
 
 const USUARIO_ID = 1;
 
@@ -108,6 +109,7 @@ export default function EntradaRapida({ onGuardado }) {
       setTexto('');
       setVista(null);
       onGuardado?.();
+      sincronizarRecordatorioGasto();
     } catch (e) {
       Alert.alert('Error', 'No se pudo guardar. Verifica tu conexión.');
     } finally {

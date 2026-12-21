@@ -3,10 +3,11 @@
 // "pendiente" hasta que los marca como pagados.
 //
 // IMPORTANTE: marcar un gasto fijo como pagado SÍ crea una transacción real
-// (vía offlineTransacciones.crear), pero solo cuando el usuario toca el
-// botón — nunca solo, nunca automático. Es la misma filosofía que el
-// detector de pagos por notificación (ver notificacionesPago.js): la app
-// puede recordarte y darte el atajo, pero no decide por ti.
+// (vía offlineTransacciones.crear). Por defecto solo pasa cuando el usuario
+// toca el botón. Si el usuario activa "Registrar solo" en un gasto fijo
+// (campo `automatico`), la app lo registra por él el día de vencimiento
+// (ver registrarGastosFijosAutomaticos) y le avisa con una notificación;
+// puede deshacerlo como cualquier otro pago.
 //
 // La transacción que se crea usa como fecha el DÍA DE VENCIMIENTO configurado
 // (ej: "se paga el 5"), no el día en que el usuario realmente tocó el botón
@@ -16,7 +17,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '../constants/storageKeys';
 import { fechaLocalHoy, horaLocalAhora } from '../utils/fechas';
 import { crear, eliminar } from './offlineTransacciones';
-import { programarNotificacionGastoFijo, cancelarNotificacion } from './notificaciones';
+import { programarNotificacionGastoFijo, cancelarNotificacion, notificarGastosFijosRegistrados } from './notificaciones';
 import { generarId } from '../utils/ids';
 
 const KEY = STORAGE_KEYS.GASTOS_FIJOS;
@@ -71,7 +72,7 @@ export async function obtenerGastosFijos() {
   });
 }
 
-export async function crearGastoFijo({ nombre, monto, diaMes, categoriaNombre, categoriaIcono }) {
+export async function crearGastoFijo({ nombre, monto, diaMes, categoriaNombre, categoriaIcono, automatico = false }) {
   const lista = await leerTodos();
   const nuevo = {
     id: generarId('fijo-'),
@@ -80,6 +81,7 @@ export async function crearGastoFijo({ nombre, monto, diaMes, categoriaNombre, c
     diaMes: Number(diaMes) || 1,
     categoriaNombre: categoriaNombre || null,
     categoriaIcono: categoriaIcono || null,
+    automatico: !!automatico, // true: se registra solo el día de vencimiento
     pagos: {}, // { 'YYYY-MM': { pagado: true, transaccionId: '...' } }
     notificaciones: {}, // { 'YYYY-MM': notifId } — aviso de vencimiento pendiente
   };
@@ -90,6 +92,41 @@ export async function crearGastoFijo({ nombre, monto, diaMes, categoriaNombre, c
   await asegurarNotificacionesGastosFijos();
 
   return nuevo;
+}
+
+// Activa o desactiva "Registrar solo" en un gasto fijo existente.
+export async function cambiarAutomatico(id, automatico) {
+  const lista = await leerTodos();
+  const gasto = lista.find((g) => g.id === id);
+  if (!gasto) return;
+  gasto.automatico = !!automatico;
+  await guardarTodos(lista);
+  if (automatico) await registrarGastosFijosAutomaticos();
+}
+
+// Registra los gastos fijos automáticos cuyo día de vencimiento ya llegó
+// este mes y que aún no están pagados. Se llama al abrir la app. Devuelve
+// la lista de los que se registraron y avisa con una notificación.
+export async function registrarGastosFijosAutomaticos() {
+  const lista = await leerTodos();
+  const mes = mesActual();
+  const hoyDia = diaActual();
+  const registrados = [];
+  for (const gasto of lista) {
+    if (!gasto.automatico) continue;
+    if (gasto.pagos?.[mes]?.pagado) continue;
+    if (gasto.diaMes > hoyDia) continue;
+    try {
+      await marcarComoPagado(gasto.id);
+      registrados.push(gasto);
+    } catch (e) {
+      console.log('No se pudo registrar el gasto fijo automático:', e.message);
+    }
+  }
+  if (registrados.length) {
+    try { await notificarGastosFijosRegistrados(registrados); } catch {}
+  }
+  return registrados;
 }
 
 export async function eliminarGastoFijo(id) {

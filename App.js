@@ -14,8 +14,9 @@ import TodasTransaccionesScreen from './src/screens/TodasTransaccionesScreen';
 
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { tieneBloqueoActivo } from './src/services/bloqueo';
-import { pedirPermisoNotificaciones, actualizarNotificacionPermanente, estaActivaNotificacionPermanente } from './src/services/notificaciones';
+import { pedirPermisoNotificaciones, actualizarNotificacionPermanente, estaActivaNotificacionPermanente, sincronizarRecordatorioGasto } from './src/services/notificaciones';
 import { calcularDatosWidget } from './src/utils/widgetData';
+import { registrarGastosFijosAutomaticos } from './src/services/gastosFijos';
 import { STORAGE_KEYS } from './src/constants/storageKeys';
 
 import HomeScreen from './src/screens/HomeScreen';
@@ -81,10 +82,22 @@ function HomeTabs() {
 }
 
 const linking = {
-  prefixes: ['wallet://'],
+  // 'cero://' es el esquema registrado en Android (app.json); 'wallet://' se
+  // mantiene para widgets ya colocados con la versión anterior.
+  prefixes: ['cero://', 'wallet://'],
   config: {
     screens: {
-      HomeTabs: 'inicio',
+      // Cada pestaña tiene su enlace: cero://inicio, cero://calendario…
+      HomeTabs: {
+        screens: {
+          Inicio: 'inicio',
+          Calendario: 'calendario',
+          Metas: 'metas',
+          Configuracion: 'ajustes',
+        },
+      },
+      Seccion: 'seccion/:seccion',
+      Bolsillos: 'bolsillos',
       AgregarTransaccion: 'agregar',
       TodasTransacciones: 'transacciones',
       Conversor: 'conversor',
@@ -234,6 +247,11 @@ function AppConBloqueo() {
         const info = await calcularDatosWidget();
         await actualizarNotificacionPermanente(info);
       }
+      // Registra los gastos fijos automáticos que ya vencieron este mes
+      // (antes del recordatorio, para que cuenten como movimientos de hoy).
+      await registrarGastosFijosAutomaticos().catch(() => {});
+      // Reprograma el recordatorio diario de gastos de los próximos días.
+      await sincronizarRecordatorioGasto();
     })();
   }, []);
 

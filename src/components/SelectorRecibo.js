@@ -77,7 +77,7 @@ export default function SelectorRecibo({ uri, onCambiar }) {
 
 const styles = StyleSheet.create({
   section: { gap: 10 },
-  label: { fontSize: 12, fontWeight: '600', letterSpacing: 0.8, textTransform: 'uppercase' },
+  label: { fontSize: 12, fontWeight: '700', marginLeft: 4 },
   boton: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     borderWidth: 1, borderRadius: 14, paddingVertical: 16,

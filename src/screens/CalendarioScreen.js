@@ -332,7 +332,7 @@ export default function CalendarioScreen() {
           <View style={styles.seccion}>
             <View style={styles.seccionHeader}>
               <Text style={[styles.seccionTitulo, { color: theme.textPrimary }]}>
-                {diaSeleccionado} de {MESES[mes]}
+                {diaSeleccionado} de {MESES[mes].toLowerCase()}
               </Text>
               <TouchableOpacity
                 style={[styles.addBtn, { backgroundColor: theme.accent + '25' }]}
@@ -450,7 +450,7 @@ export default function CalendarioScreen() {
           ]}>
             <View style={[styles.modalHandle, { backgroundColor: theme.border }]} />
             <Text style={[styles.modalTitulo, { color: theme.textPrimary }]}>
-              Recordatorio — {diaSeleccionado} de {MESES[mes]}
+              Recordatorio — {diaSeleccionado} de {MESES[mes].toLowerCase()}
             </Text>
 
             <Text style={[styles.mLabel, { color: theme.textSecondary }]}>¿Qué debes pagar?</Text>

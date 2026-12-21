@@ -9,6 +9,7 @@ import { Feather } from '@expo/vector-icons';
 import { listar } from '../services/offlineTransacciones';
 import TransaccionItem from '../components/TransaccionItem';
 import { useTheme } from '../context/ThemeContext';
+import EncabezadoPantalla from '../components/EncabezadoPantalla';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 
 const USUARIO_ID = 1;
@@ -60,13 +61,7 @@ export default function TodasTransaccionesScreen({ navigation }) {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.background }]}>
-      <View style={[styles.header, { paddingTop: insets.top + 12, borderColor: theme.border }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Feather name="arrow-left" size={22} color={theme.textPrimary} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitulo, { color: theme.textPrimary }]}>Todas las transacciones</Text>
-        <View style={{ width: 22 }} />
-      </View>
+      <EncabezadoPantalla titulo="Movimientos" subtitulo="Todo tu historial" onVolver={() => navigation.goBack()} />
 
       <View style={{ flex: 1, width: '100%', maxWidth: esTablet ? 700 : '100%', alignSelf: 'center' }}>
         <TextInput

@@ -8,6 +8,12 @@ import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { MONEDAS, obtenerTasas, convertir, obtenerSimbolo } from '../services/tasasCambio';
 import SeccionMercado from '../components/SeccionMercado';
+import EncabezadoPantalla from '../components/EncabezadoPantalla';
+
+// Decimales según el tamaño: 0,0003 USD no debe verse como 0.
+const formatearConversion = (n) => n.toLocaleString('es-CO', {
+  maximumFractionDigits: Math.abs(n) >= 1 ? 2 : Math.abs(n) >= 0.01 ? 3 : 5,
+});
 
 export default function ConversorScreen({ navigation }) {
   const { theme } = useTheme();
@@ -54,26 +60,11 @@ export default function ConversorScreen({ navigation }) {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.background }]}>
-      {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 14, borderBottomColor: theme.border }]}>
-        {navigation?.canGoBack() ? (
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            accessibilityLabel="Volver"
-          >
-            <Feather name="arrow-left" size={22} color={theme.textPrimary} />
-          </TouchableOpacity>
-        ) : (
-          <Feather name="refresh-cw" size={20} color={theme.textPrimary} />
-        )}
-        <Text style={[styles.headerTitulo, { color: theme.textPrimary }]}>Conversor</Text>
-        {fechaTasas && (
-          <Text style={[styles.headerFecha, { color: theme.textMuted }]}>
-            Tasas al {fechaTasas}
-          </Text>
-        )}
-      </View>
+      <EncabezadoPantalla
+        titulo="Conversor"
+        subtitulo={fechaTasas ? `Tasas al ${fechaTasas}` : 'Cambio de monedas'}
+        onVolver={navigation?.canGoBack() ? () => navigation.goBack() : undefined}
+      />
 
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]}>
         {cargando ? (
@@ -87,7 +78,7 @@ export default function ConversorScreen({ navigation }) {
             <View style={styles.swapCard}>
               {/* Origen */}
               <View style={[styles.divisaBox, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-                <Text style={[styles.label, { color: theme.textSecondary }]}>DE</Text>
+                <Text style={[styles.label, { color: theme.textSecondary }]}>De</Text>
                 <View style={styles.divisaContenido}>
                   <TouchableOpacity
                     style={[styles.pillMoneda, { backgroundColor: theme.background, borderColor: theme.border }]}
@@ -149,8 +140,10 @@ export default function ConversorScreen({ navigation }) {
             {/* Tabla de referencia rápida */}
             {tasaDirecta !== null && (
               <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-                <Text style={[styles.label, { color: theme.textSecondary }]}>REFERENCIA RÁPIDA</Text>
-                {[1, 10, 100, 1000, 10000, 100000].map((val, i) => {
+                <Text style={[styles.label, { color: theme.textSecondary }]}>Referencia rápida</Text>
+                {/* Si la moneda de origen vale muy poco (ej. COP), se usan montos
+                    más grandes para que la tabla sirva de algo. */}
+                {(tasaDirecta < 0.01 ? [1000, 5000, 10000, 50000, 100000, 1000000] : [1, 5, 10, 50, 100, 1000]).map((val, i) => {
                   const conv = convertir(val, origen, destino, tasas);
                   return (
                     <View
@@ -166,7 +159,7 @@ export default function ConversorScreen({ navigation }) {
                       </Text>
                       <Feather name="arrow-right" size={12} color={theme.textMuted} />
                       <Text style={[styles.tablaDestino, { color: theme.textPrimary }]}>
-                        {obtenerSimbolo(destino)}{conv.toLocaleString('es-CO', { maximumFractionDigits: 2 })} {destino}
+                        {obtenerSimbolo(destino)}{formatearConversion(conv)}
                       </Text>
                     </View>
                   );
@@ -238,7 +231,7 @@ const styles = StyleSheet.create({
 
   card: { borderRadius: 20, borderWidth: 0, padding: 16, gap: 4 },
 
-  label: { fontSize: 10, fontWeight: '700', letterSpacing: 1.2 },
+  label: { fontSize: 12, fontWeight: '700' },
 
   swapCard: { gap: 0 },
   divisaBox: {

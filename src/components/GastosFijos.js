@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Modal, TextInput, Alert, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Modal, TextInput, Alert, ScrollView, Switch } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
@@ -7,6 +7,7 @@ import { obtenerCategorias } from '../services/categorias';
 import {
   obtenerGastosFijos, crearGastoFijo, eliminarGastoFijo,
   marcarComoPagado, desmarcarComoPagado, asegurarNotificacionesGastosFijos,
+  cambiarAutomatico, registrarGastosFijosAutomaticos,
 } from '../services/gastosFijos';
 
 const COLOR_ATRASADO = '#ef4444';
@@ -22,6 +23,7 @@ export default function GastosFijos() {
   const [monto, setMonto] = useState('');
   const [diaMes, setDiaMes] = useState('');
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState(null);
+  const [automatico, setAutomatico] = useState(false);
 
   // Modal de confirmación de monto al marcar como pagado — el monto
   // sugerido viene precargado pero es editable (útil para servicios
@@ -41,7 +43,7 @@ export default function GastosFijos() {
   );
 
   const abrirModalCrear = () => {
-    setNombre(''); setMonto(''); setDiaMes(''); setCategoriaSeleccionada(null);
+    setNombre(''); setMonto(''); setDiaMes(''); setCategoriaSeleccionada(null); setAutomatico(false);
     setModalCrear(true);
   };
 
@@ -66,7 +68,9 @@ export default function GastosFijos() {
       diaMes: dia,
       categoriaNombre: categoriaSeleccionada?.nombre,
       categoriaIcono: categoriaSeleccionada?.icono,
+      automatico,
     });
+    if (automatico) await registrarGastosFijosAutomaticos();
     setGastos(await obtenerGastosFijos());
     setModalCrear(false);
   };
@@ -118,6 +122,11 @@ export default function GastosFijos() {
     }
   };
 
+  const alternarAutomatico = async (gasto) => {
+    await cambiarAutomatico(gasto.id, !gasto.automatico);
+    setGastos(await obtenerGastosFijos());
+  };
+
   const confirmarEliminar = (gasto) => {
     Alert.alert('Eliminar gasto fijo', `¿Borrar "${gasto.nombre}"? Esto no borra las transacciones que ya se registraron.`, [
       { text: 'Cancelar', style: 'cancel' },
@@ -139,11 +148,17 @@ export default function GastosFijos() {
     <View style={[styles.container, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       <View style={styles.header}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Feather name="repeat" size={16} color={theme.textPrimary} />
-          <Text style={[styles.titulo, { color: theme.textPrimary }]}>Gastos fijos</Text>
+          <Feather name="repeat" size={16} color={theme.textSecondary} />
+          <Text style={[styles.titulo, { color: theme.textSecondary }]}>Tus gastos fijos</Text>
         </View>
-        <TouchableOpacity onPress={abrirModalCrear} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <Feather name="plus" size={20} color={theme.accent} />
+        {/* El título grande ya está en el encabezado de la pantalla. */}
+        <TouchableOpacity
+          onPress={abrirModalCrear}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: theme.accentFade, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999 }}
+        >
+          <Feather name="plus" size={14} color={theme.accent} />
+          <Text style={{ color: theme.accent, fontSize: 12, fontWeight: '700' }}>Nuevo</Text>
         </TouchableOpacity>
       </View>
 
@@ -185,8 +200,17 @@ export default function GastosFijos() {
                   ]}>
                     {formatear(gasto.monto)} · día {gasto.diaMes} ·{' '}
                     {gasto.pagadoEsteMes ? 'Pagado' : gasto.atrasado ? 'Atrasado' : 'Pendiente'}
+                    {gasto.automatico ? ' · Se registra solo' : ''}
                   </Text>
                 </View>
+              </TouchableOpacity>
+              {/* Activa o quita el registro automático de este gasto fijo */}
+              <TouchableOpacity
+                onPress={() => alternarAutomatico(gasto)}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                style={{ marginRight: 14 }}
+              >
+                <Feather name="repeat" size={16} color={gasto.automatico ? theme.accent : theme.textMuted} />
               </TouchableOpacity>
               <TouchableOpacity onPress={() => confirmarEliminar(gasto)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                 <Feather name="trash-2" size={16} color={theme.textMuted} />
@@ -224,6 +248,21 @@ export default function GastosFijos() {
               value={diaMes}
               onChangeText={setDiaMes}
             />
+
+            <View style={styles.autoFila}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '600' }}>Registrar solo cada mes</Text>
+                <Text style={{ color: theme.textMuted, fontSize: 12, marginTop: 2 }}>
+                  El día de pago se anota como gasto sin que lo marques.
+                </Text>
+              </View>
+              <Switch
+                value={automatico}
+                onValueChange={setAutomatico}
+                trackColor={{ false: theme.border, true: theme.accent }}
+                thumbColor={automatico ? theme.background : '#ffffff'}
+              />
+            </View>
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
               {categorias.map((cat) => {
@@ -317,6 +356,7 @@ const styles = StyleSheet.create({
   modalTitulo: { fontSize: 16, fontWeight: '700', marginBottom: 4 },
   modalSubtitulo: { fontSize: 12, marginTop: -8, marginBottom: 4 },
   modalInput: { borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 14 },
+  autoFila: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   modalBtns: { flexDirection: 'row', gap: 10, marginTop: 6 },
   modalBtn: { flex: 1, paddingVertical: 12, borderRadius: 12, borderWidth: 1, alignItems: 'center' },
   chip: {
