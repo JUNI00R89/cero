@@ -23,8 +23,11 @@ export default function ResumenSemanal({ transacciones }) {
     const inicioActual = inicioSemana(new Date(hoy));
     const inicioAnterior = new Date(inicioActual);
     inicioAnterior.setDate(inicioAnterior.getDate() - 7);
-    const finAnterior = new Date(inicioActual);
-    finAnterior.setDate(finAnterior.getDate() - 1);
+    // Se compara con los mismos días de la semana pasada (lunes a hoy), no
+    // con la semana pasada completa: un lunes contra 7 días daba "100% menos".
+    const indiceHoy = (hoy.getDay() + 6) % 7;
+    const finAnterior = new Date(inicioAnterior);
+    finAnterior.setDate(finAnterior.getDate() + indiceHoy);
 
     let gastoActual = 0;
     let gastoAnterior = 0;
@@ -42,12 +45,12 @@ export default function ResumenSemanal({ transacciones }) {
     });
 
     let variacionPct = null;
-    if (gastoAnterior > 0) {
+    // El primer día de la semana sin gastos no se compara todavía.
+    const semanaRecienEmpieza = indiceHoy === 0 && gastoActual === 0;
+    if (gastoAnterior > 0 && !semanaRecienEmpieza) {
       variacionPct = Math.round(((gastoActual - gastoAnterior) / gastoAnterior) * 100);
     }
-
-    const indiceHoy = (hoy.getDay() + 6) % 7;
-    return { gastoActual, gastoAnterior, variacionPct, porDia, indiceHoy };
+    return { gastoActual, gastoAnterior, variacionPct, porDia, indiceHoy, semanaRecienEmpieza };
   }, [transacciones]);
 
   const bajo = resumen.variacionPct !== null && resumen.variacionPct < 0;
@@ -93,12 +96,16 @@ export default function ResumenSemanal({ transacciones }) {
             color={theme.textSecondary}
           />
           <Text style={[styles.variacionTexto, { color: theme.textSecondary }]}>
-            {Math.abs(resumen.variacionPct)}% {subio ? 'más' : bajo ? 'menos' : 'igual'} que la semana pasada
+            {resumen.variacionPct === 0
+              ? 'Igual que la semana pasada a esta altura'
+              : `${Math.abs(resumen.variacionPct)}% ${subio ? 'más' : 'menos'} que la semana pasada a esta altura`}
           </Text>
         </View>
       ) : (
         <Text style={[styles.variacionTexto, { color: theme.textMuted }]}>
-          Sin datos de la semana pasada para comparar
+          {resumen.semanaRecienEmpieza
+            ? 'Semana nueva: todavía no hay gastos'
+            : 'Sin datos de la semana pasada para comparar'}
         </Text>
       )}
     </View>
