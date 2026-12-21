@@ -104,7 +104,7 @@ export default function SelectorQr({ uri, onCambiar }) {
 
 const styles = StyleSheet.create({
   section: { gap: 8 },
-  label: { fontSize: 12, fontWeight: '600', letterSpacing: 0.8, textTransform: 'uppercase' },
+  label: { fontSize: 12, fontWeight: '600' },
   hint: { fontSize: 12, lineHeight: 16, marginBottom: 2 },
   boton: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,

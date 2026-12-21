@@ -9,7 +9,7 @@ import { useTheme } from '../context/ThemeContext';
 import { MONEDAS, obtenerTasas, convertir, obtenerSimbolo } from '../services/tasasCambio';
 import SeccionMercado from '../components/SeccionMercado';
 
-export default function ConversorScreen() {
+export default function ConversorScreen({ navigation }) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -56,7 +56,17 @@ export default function ConversorScreen() {
     <View style={[styles.root, { backgroundColor: theme.background }]}>
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + 14, borderBottomColor: theme.border }]}>
-        <Feather name="refresh-cw" size={20} color={theme.textPrimary} />
+        {navigation?.canGoBack() ? (
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityLabel="Volver"
+          >
+            <Feather name="arrow-left" size={22} color={theme.textPrimary} />
+          </TouchableOpacity>
+        ) : (
+          <Feather name="refresh-cw" size={20} color={theme.textPrimary} />
+        )}
         <Text style={[styles.headerTitulo, { color: theme.textPrimary }]}>Conversor</Text>
         {fechaTasas && (
           <Text style={[styles.headerFecha, { color: theme.textMuted }]}>
@@ -226,13 +236,13 @@ const styles = StyleSheet.create({
   cargandoWrap: { alignItems: 'center', paddingTop: 60, gap: 12 },
   cargandoText: { fontSize: 14 },
 
-  card: { borderRadius: 18, borderWidth: 1, padding: 16, gap: 4 },
+  card: { borderRadius: 20, borderWidth: 0, padding: 16, gap: 4 },
 
   label: { fontSize: 10, fontWeight: '700', letterSpacing: 1.2 },
 
   swapCard: { gap: 0 },
   divisaBox: {
-    borderRadius: 18, borderWidth: 1, padding: 16, gap: 10,
+    borderRadius: 20, borderWidth: 0, padding: 16, gap: 10,
   },
   divisaContenido: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   pillMoneda: {

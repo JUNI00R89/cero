@@ -2,7 +2,6 @@ import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react'
 import {
   View, FlatList, Text, StyleSheet,
   TouchableOpacity, TextInput, ScrollView,
-  Pressable, Animated,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
@@ -25,14 +24,40 @@ import AnimatedNumber from '../components/AnimatedNumber';
 import PressableScale from '../components/PressableScale';
 import { fechaLocalHoy } from '../utils/fechas';
 import { tomarPagoPendiente } from '../services/notificacionesPago';
-import CuantoPuedoGastar from '../components/CuantoPuedoGastar';
-import ConsejoSemana from '../components/ConsejoSemana';
+import { obtenerPresupuestos } from '../services/presupuestos';
+import { coloresFlujo } from '../constants/coloresCategoria';
 
 
 
 const USUARIO_ID = 1;
 const MESES_CORTO = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+const DIAS_CORTO = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+function mesISO(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+// "Hoy", "Ayer" o "Lun 14 dic" para los encabezados de la lista.
+function tituloDia(fechaStr) {
+  if (!fechaStr) return 'Sin fecha';
+  const hoy = fechaLocalHoy();
+  const ayer = new Date();
+  ayer.setDate(ayer.getDate() - 1);
+  const ayerStr = `${mesISO(ayer)}-${String(ayer.getDate()).padStart(2, '0')}`;
+  if (fechaStr === hoy) return 'Hoy';
+  if (fechaStr === ayerStr) return 'Ayer';
+  const d = new Date(fechaStr + 'T00:00:00');
+  return `${DIAS_CORTO[d.getDay()]} ${d.getDate()} ${MESES_CORTO[d.getMonth()]}`;
+}
+
+// Separa los decimales del monto ya formateado ("US$1.240,50" -> "US$1.240" + ",50")
+// para dibujarlos más pequeños. COP no tiene decimales y queda igual.
+function partirDecimales(texto) {
+  const m = texto.match(/^(.*)([.,]\d{2})$/);
+  return m ? [m[1], m[2]] : [texto, ''];
+}
 
 function fechaBonitaHoy() {
   const d = new Date();
@@ -43,24 +68,18 @@ export default function HomeScreen({ navigation }) {
   const { theme, modo, nombreUsuario, formatear } = useTheme();
   const { esTablet } = useResponsiveLayout();
   const insets = useSafeAreaInsets();
-  const escalaFab = useRef(new Animated.Value(1)).current;
+  const flujo = coloresFlujo(modo);
   const [transacciones, setTransacciones] = useState([]);
   const [total, setTotal] = useState(0);
   const [gastos, setGastos] = useState(0);
   const [ingresos, setIngresos] = useState(0);
   const [proximos, setProximos] = useState([]);
   const [gastadoHoy, setGastadoHoy] = useState(0);
+  const [presupuestos, setPresupuestos] = useState({});
 
   const [busqueda, setBusqueda] = useState('');
   const [filtroTipo, setFiltroTipo] = useState('TODOS');
   const [filtroCategoria, setFiltroCategoria] = useState(null);
-
-  const presionarFab = () => {
-    Animated.sequence([
-      Animated.timing(escalaFab, { toValue: 0.94, duration: 80, useNativeDriver: true }),
-      Animated.spring(escalaFab, { toValue: 1, useNativeDriver: true }),
-    ]).start();
-  };
 
   const cargarDatos = async () => {
     try {
@@ -82,6 +101,8 @@ export default function HomeScreen({ navigation }) {
     } catch (error) {
       console.log('Error transacciones:', error.message);
     }
+
+    obtenerPresupuestos().then(setPresupuestos).catch(() => {});
 
     try {
       const recs = await obtenerRecordatorios();
@@ -130,11 +151,61 @@ export default function HomeScreen({ navigation }) {
     });
   }, [transacciones, filtroTipo, filtroCategoria, busqueda]);
 
+  // Gastos de este mes contra el mismo tramo del mes anterior (del 1 al día
+  // de hoy), para que la comparación sea justa a mitad de mes.
+  const comparacionMes = useMemo(() => {
+    const hoy = new Date();
+    const anterior = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
+    const mesActual = mesISO(hoy);
+    const mesAnterior = mesISO(anterior);
+    let actual = 0, previo = 0;
+    transacciones.forEach((t) => {
+      if (t.tipo !== 'GASTO' || !t.fecha) return;
+      if (t.fecha.startsWith(mesActual)) actual += Number(t.monto);
+      else if (t.fecha.startsWith(mesAnterior) && Number(t.fecha.slice(8, 10)) <= hoy.getDate()) {
+        previo += Number(t.monto);
+      }
+    });
+    if (previo <= 0) return null;
+    return { pct: Math.round(((actual - previo) / previo) * 100), mes: MESES_CORTO[anterior.getMonth()] };
+  }, [transacciones]);
+
+  // Suma de todos los presupuestos de Ajustes contra lo gastado este mes en esas categorías.
+  const presupuestoMes = useMemo(() => {
+    const categorias = Object.keys(presupuestos || {});
+    const limite = categorias.reduce((acc, c) => acc + Number(presupuestos[c] || 0), 0);
+    if (limite <= 0) return null;
+    const mes = mesISO(new Date());
+    const gastado = transacciones
+      .filter((t) => t.tipo === 'GASTO' && t.fecha?.startsWith(mes) && categorias.includes(t.categoria?.nombre))
+      .reduce((acc, t) => acc + Number(t.monto), 0);
+    return { pct: Math.round((gastado / limite) * 100) };
+  }, [presupuestos, transacciones]);
+
+  // Lista agrupada por día: cabeceras ("Hoy", "Ayer"…) y cada movimiento con
+  // su posición dentro del grupo, para dibujarlos como una sola tarjeta.
+  const filasLista = useMemo(() => {
+    const ordenadas = [...transaccionesFiltradas].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+    const filas = [];
+    let i = 0;
+    while (i < ordenadas.length) {
+      const fecha = ordenadas[i].fecha;
+      let j = i;
+      while (j < ordenadas.length && ordenadas[j].fecha === fecha) j++;
+      filas.push({ clave: `dia-${fecha}-${i}`, cabecera: tituloDia(fecha) });
+      for (let k = i; k < j; k++) {
+        const n = j - i;
+        const posicion = n === 1 ? 'unico' : k === i ? 'primero' : k === j - 1 ? 'ultimo' : 'medio';
+        filas.push({ clave: `t-${ordenadas[k].id}`, transaccion: ordenadas[k], posicion });
+      }
+      i = j;
+    }
+    return filas;
+  }, [transaccionesFiltradas]);
+
   const eliminarDeLista = (id) => {
     setTransacciones((prev) => prev.filter((t) => t.id !== id));
   };
-
-  const signo = total >= 0 ? '+' : '';
 
   // Formateadores para AnimatedNumber (reciben el valor ya interpolado en cada frame)
   // Todos en la moneda elegida en Ajustes (ver utils/moneda.js).
@@ -143,10 +214,79 @@ export default function HomeScreen({ navigation }) {
   const formatearGastos = (n) => `−${formatear(n)}`;
   const formatearGastadoHoy = (n) => formatear(n);
 
+  const colorPresupuesto = !presupuestoMes
+    ? theme.accent
+    : presupuestoMes.pct > 100 ? flujo.gasto : presupuestoMes.pct >= 80 ? '#EF9F27' : theme.accent;
+
   const listaHeader = (
     <>
-      <CuantoPuedoGastar transacciones={transacciones} />
-      <ConsejoSemana transacciones={transacciones} onIrMetas={() => navigation.navigate('Metas')} />
+      <View style={[styles.encabezado, { paddingTop: insets.top + 10 }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.fechaHoy, { color: theme.textMuted }]}>{fechaBonitaHoy()}</Text>
+          <Text style={[styles.saludo, { color: theme.textPrimary }]} numberOfLines={1}>
+            {nombreUsuario ? `Hola, ${nombreUsuario}` : 'Hola de nuevo'}
+          </Text>
+        </View>
+        <PressableScale
+          style={[styles.botonRedondo, { backgroundColor: theme.surface, borderColor: theme.border }]}
+          onPress={() => navigation.navigate('Conversor')}
+          escalaMin={0.9}
+          accessibilityLabel="Abrir conversor de monedas"
+        >
+          <Feather name="refresh-cw" size={17} color={theme.textPrimary} />
+        </PressableScale>
+      </View>
+
+      {/* Balance integrado en la pantalla, sin tarjeta */}
+      <View style={styles.balance}>
+        <Text style={[styles.saldoLabel, { color: theme.textSecondary }]}>Balance total</Text>
+        <AnimatedNumber
+          value={total}
+          formatear={formatearSaldo}
+          renderTexto={(texto) => {
+            const [entero, decimales] = partirDecimales(texto);
+            return (
+              // En rojo si el balance es negativo; en el color de acento si no.
+              <Text style={[styles.saldo, { color: total < 0 ? flujo.gasto : theme.accent }]} numberOfLines={1} adjustsFontSizeToFit>
+                {entero}
+                <Text style={[styles.saldoDecimales, { color: theme.textSecondary }]}>{decimales}</Text>
+              </Text>
+            );
+          }}
+        />
+        <View style={styles.flujoFila}>
+          <View style={styles.flujoItem}>
+            <Feather name="arrow-up-right" size={14} color={flujo.ingreso} />
+            <AnimatedNumber value={ingresos} formatear={formatearIngresos} style={[styles.flujoTexto, { color: flujo.ingreso }]} />
+          </View>
+          <View style={styles.flujoItem}>
+            <Feather name="arrow-down-right" size={14} color={flujo.gasto} />
+            <AnimatedNumber value={gastos} formatear={formatearGastos} style={[styles.flujoTexto, { color: flujo.gasto }]} />
+          </View>
+        </View>
+        {comparacionMes && (
+          <Text style={[styles.comparacion, { color: comparacionMes.pct <= 0 ? flujo.ingreso : flujo.gasto }]}>
+            Gastos {Math.abs(comparacionMes.pct)}% {comparacionMes.pct <= 0 ? 'menos' : 'más'} que {comparacionMes.mes}
+          </Text>
+        )}
+        {presupuestoMes && (
+          <View style={{ marginTop: 12 }}>
+            <View style={styles.balanceFila}>
+              <Text style={[styles.presupuestoLabel, { color: theme.textSecondary }]}>Presupuesto del mes</Text>
+              <Text style={[styles.presupuestoLabel, { color: colorPresupuesto }]}>{presupuestoMes.pct}%</Text>
+            </View>
+            <View style={[styles.barraFondo, { backgroundColor: theme.surfaceHover }]}>
+              <View style={[styles.barraRelleno, {
+                width: `${Math.min(presupuestoMes.pct, 100)}%`,
+                backgroundColor: colorPresupuesto,
+              }]} />
+            </View>
+          </View>
+        )}
+      </View>
+
+      <ResumenSemanal transacciones={transacciones} />
+      <EntradaRapida onGuardado={cargarDatos} />
 
       {proximos.length > 0 && (
         <View style={styles.proxSection}>
@@ -201,9 +341,7 @@ export default function HomeScreen({ navigation }) {
 
       <CuentasResumen transacciones={transacciones} />
       <DeudasResumen />
-      <ResumenSemanal transacciones={transacciones} />
       <PresupuestosResumen transacciones={transacciones} />
-      <EntradaRapida onGuardado={cargarDatos} />
       <GastoHormiga transacciones={transacciones} />
       <GraficoGastos transacciones={transacciones} />
 
@@ -221,7 +359,7 @@ export default function HomeScreen({ navigation }) {
             key={opcion}
             onPress={() => setFiltroTipo(opcion)}
             style={[
-              styles.chip,
+              styles.filtroChip,
               { borderColor: theme.border },
               filtroTipo === opcion && { backgroundColor: theme.accent },
             ]}
@@ -237,7 +375,7 @@ export default function HomeScreen({ navigation }) {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filtrosRow}>
           <TouchableOpacity
             onPress={() => setFiltroCategoria(null)}
-            style={[styles.chip, { borderColor: theme.border }, !filtroCategoria && { backgroundColor: theme.accent }]}
+            style={[styles.filtroChip, { borderColor: theme.border }, !filtroCategoria && { backgroundColor: theme.accent }]}
           >
             <Text style={{ color: !filtroCategoria ? theme.background : theme.textPrimary, fontSize: escalarFuente(13) }}>Todas</Text>
           </TouchableOpacity>
@@ -245,7 +383,7 @@ export default function HomeScreen({ navigation }) {
             <TouchableOpacity
               key={cat}
               onPress={() => setFiltroCategoria(cat)}
-              style={[styles.chip, { borderColor: theme.border }, filtroCategoria === cat && { backgroundColor: theme.accent }]}
+              style={[styles.filtroChip, { borderColor: theme.border }, filtroCategoria === cat && { backgroundColor: theme.accent }]}
             >
               <Text style={{ color: filtroCategoria === cat ? theme.background : theme.textPrimary, fontSize: escalarFuente(13) }}>
                 {cat}
@@ -278,65 +416,33 @@ export default function HomeScreen({ navigation }) {
       <View style={{ flex: 1, width: '100%', maxWidth: esTablet ? 700 : '100%', alignSelf: 'center' }}>
         <StatusBar style={modo === 'dark' ? 'light' : 'dark'} />
 
-        <View style={[
-          styles.hero,
-          { backgroundColor: theme.surface, borderColor: theme.border, paddingTop: insets.top + 8 },
-        ]}>
-          <View style={styles.topBar}>
-            <View>
-              <Text style={[styles.appName, { color: theme.textSecondary }]}>
-                {nombreUsuario ? `HOLA, ${nombreUsuario.toUpperCase()}` : 'WALLET'}
-              </Text>
-              <Text style={[styles.fechaHoy, { color: theme.textMuted }]}>{fechaBonitaHoy()}</Text>
-            </View>
-            <PressableScale
-              style={[styles.configBtn, { backgroundColor: theme.border }]}
-              onPress={() => navigation.navigate('Configuracion')}
-              escalaMin={0.9}
-            >
-              <Feather name="settings" size={18} color={theme.textPrimary} />
-            </PressableScale>
-          </View>
-          <Text style={[styles.saldoLabel, { color: theme.textSecondary }]}>Balance total</Text>
-          <AnimatedNumber
-            value={total}
-            formatear={formatearSaldo}
-            style={[styles.saldo, { color: theme.accent }]}
-          />
-          <View style={styles.stats}>
-            <View style={[styles.statCard, { backgroundColor: theme.background, borderColor: theme.border }]}>
-              <Feather name="arrow-up" size={16} color={theme.textPrimary} />
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Ingresos</Text>
-              <AnimatedNumber
-                value={ingresos}
-                formatear={formatearIngresos}
-                style={[styles.statValue, { color: theme.textPrimary }]}
-              />
-            </View>
-            <View style={[styles.statCard, { backgroundColor: theme.background, borderColor: theme.border }]}>
-              <Feather name="arrow-down" size={16} color={theme.textPrimary} />
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Gastos</Text>
-              <AnimatedNumber
-                value={gastos}
-                formatear={formatearGastos}
-                style={[styles.statValue, { color: theme.textPrimary }]}
-              />
-            </View>
-          </View>
-        </View>
-
         <FlatList
-          data={transaccionesFiltradas}
-          keyExtractor={(item) => item.id.toString()}
+          data={esTablet ? transaccionesFiltradas : filasLista}
+          keyExtractor={(item) => (esTablet ? item.id.toString() : item.clave)}
           numColumns={esTablet ? 2 : 1}
           key={esTablet ? 'tablet' : 'phone'}
           columnWrapperStyle={esTablet ? { paddingHorizontal: 8, gap: 8 } : undefined}
           ListHeaderComponent={listaHeader}
-          renderItem={({ item }) => (
-            <View style={esTablet ? { flex: 1 } : undefined}>
-              <TransaccionItem transaccion={item} onEliminado={eliminarDeLista} />
-            </View>
-          )}
+          renderItem={({ item }) => {
+            if (esTablet) {
+              return (
+                <View style={{ flex: 1 }}>
+                  <TransaccionItem transaccion={item} onEliminado={eliminarDeLista} />
+                </View>
+              );
+            }
+            if (item.cabecera) {
+              return <Text style={[styles.cabeceraDia, { color: theme.textMuted }]}>{item.cabecera}</Text>;
+            }
+            return (
+              <TransaccionItem
+                transaccion={item.transaccion}
+                onEliminado={eliminarDeLista}
+                posicion={item.posicion}
+                mostrarFecha={false}
+              />
+            );
+          }}
           ListEmptyComponent={
             <View style={styles.emptyWrap}>
               <Feather name="inbox" size={36} color={theme.textSecondary} />
@@ -344,22 +450,13 @@ export default function HomeScreen({ navigation }) {
                 {transacciones.length === 0 ? 'Aún no hay movimientos' : 'Sin resultados para estos filtros'}
               </Text>
               <Text style={[styles.emptyHint, { color: theme.textMuted }]}>
-                {transacciones.length === 0 ? 'Toca el botón de abajo para agregar uno' : 'Prueba cambiar la búsqueda o el filtro'}
+                {transacciones.length === 0 ? 'Toca el botón + para agregar uno' : 'Prueba cambiar la búsqueda o el filtro'}
               </Text>
             </View>
           }
-          contentContainerStyle={{ paddingBottom: 110 + insets.bottom, paddingTop: 4 }}
+          contentContainerStyle={{ paddingBottom: 24 }}
         />
 
-        <Animated.View style={{ transform: [{ scale: escalaFab }], position: 'absolute', left: 24, right: 24, bottom: 28 + insets.bottom }}>
-          <Pressable
-            style={[styles.fab, { backgroundColor: theme.accent, position: 'relative', left: 0, right: 0, bottom: 0 }]}
-            onPress={() => { presionarFab(); navigation.navigate('AgregarTransaccion'); }}
-          >
-            <Feather name="plus" size={20} color={theme.background} />
-            <Text style={[styles.fabLabel, { color: theme.background }]}>Agregar</Text>
-          </Pressable>
-        </Animated.View>
       </View>
     </View>
   );
@@ -367,24 +464,40 @@ export default function HomeScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  hero: {
-    paddingHorizontal: '5.5%',
-    paddingBottom: 18,
-    borderBottomWidth: 1,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    marginBottom: 4,
+  encabezado: {
+    flexDirection: 'row', alignItems: 'center', gap: 12,
+    paddingHorizontal: 20, paddingBottom: 12,
   },
-  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  appName: { fontSize: 11, fontWeight: '700', letterSpacing: 3 },
-  fechaHoy: { fontSize: 11, fontWeight: '500', marginTop: 2 },
-  configBtn: { width: 34, height: 34, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
-  saldoLabel: { fontSize: 12, fontWeight: '500', letterSpacing: 0.4, marginBottom: 4 },
-  saldo: { fontSize: 32, fontWeight: '800', letterSpacing: -1, marginBottom: 14 },
+  fechaHoy: { fontSize: 12, fontWeight: '500' },
+  saludo: { fontSize: 20, fontWeight: '800', marginTop: 2 },
+  botonRedondo: {
+    width: 40, height: 40, borderRadius: 20, borderWidth: 0,
+    justifyContent: 'center', alignItems: 'center',
+  },
+
+  balance: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 6 },
+  flujoFila: { flexDirection: 'row', gap: 16, marginTop: -6 },
+  flujoItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  flujoTexto: { fontSize: 13, fontWeight: '700' },
+  comparacion: { fontSize: 11, fontWeight: '600', marginTop: 6 },
+  balanceFila: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  saldoLabel: { fontSize: 12, fontWeight: '500', letterSpacing: 0.4 },
+  chipMes: {
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, flexShrink: 1,
+  },
+  chipTexto: { fontSize: 10, fontWeight: '600' },
+  saldo: { fontSize: 42, fontWeight: '800', letterSpacing: -1.5, marginTop: 2, marginBottom: 10 },
+  saldoDecimales: { fontSize: 22, fontWeight: '700', letterSpacing: 0 },
   stats: { flexDirection: 'row', gap: 8 },
-  statCard: { flex: 1, padding: 10, borderRadius: 12, borderWidth: 1, gap: 2 },
+  statCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 14 },
+  statIcono: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   statLabel: { fontSize: 10, fontWeight: '500', letterSpacing: 0.5 },
-  statValue: { fontSize: 14, fontWeight: '700' },
+  statValue: { fontSize: 13, fontWeight: '700' },
+  presupuestoLabel: { fontSize: 11, fontWeight: '600' },
+  barraFondo: { height: 6, borderRadius: 3, marginTop: 6, overflow: 'hidden' },
+  barraRelleno: { height: 6, borderRadius: 3 },
+  cabeceraDia: { fontSize: 12, fontWeight: '700', paddingHorizontal: 20, paddingTop: 14, paddingBottom: 6 },
 
   proxSection: { paddingHorizontal: 16, paddingTop: 12 },
   proxHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
@@ -392,7 +505,7 @@ const styles = StyleSheet.create({
   proxVerTodo: { fontSize: 12, fontWeight: '600' },
   proxCard: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    padding: 12, borderRadius: 12, borderWidth: 1, marginBottom: 8,
+    padding: 12, borderRadius: 20, borderWidth: 0, marginBottom: 8,
   },
   proxFechaBox: { width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   proxDia: { fontSize: 16, fontWeight: '800', lineHeight: 18 },
@@ -405,7 +518,7 @@ const styles = StyleSheet.create({
 
   hoyCard: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    borderRadius: 14, borderWidth: 1, padding: 12,
+    borderRadius: 20, borderWidth: 0, padding: 12,
     marginHorizontal: 16, marginTop: 12,
   },
   hoyIcono: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
@@ -414,10 +527,10 @@ const styles = StyleSheet.create({
 
   buscador: {
     marginHorizontal: 16, marginTop: 12,
-    padding: 12, borderRadius: 12, borderWidth: 1, fontSize: 14,
+    padding: 12, borderRadius: 12, borderWidth: 0, fontSize: 14,
   },
   filtrosRow: { flexDirection: 'row', paddingHorizontal: 16, marginTop: 10, gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1, marginRight: 6 },
+  filtroChip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1, marginRight: 6 },
 
   listHeader: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
@@ -430,11 +543,4 @@ const styles = StyleSheet.create({
   emptyText: { fontSize: 16, fontWeight: '600' },
   emptyHint: { fontSize: 13 },
 
-  fab: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    paddingVertical: 16, borderRadius: 18,
-    shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 }, elevation: 10,
-  },
-  fabLabel: { fontWeight: '700', fontSize: 16 },
 });

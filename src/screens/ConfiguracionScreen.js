@@ -21,13 +21,31 @@ import { activarDetectorPagos, desactivarDetectorPagos } from '../services/notif
 import { activarNotificacionPermanente, desactivarNotificacionPermanente, estaActivaNotificacionPermanente } from '../services/notificaciones';
 import { generarBackup, leerBackupDesdeArchivo, restaurarBackup } from '../services/backup';
 
+const COLOR_PELIGRO = '#E24B4A';
+
+// Icono de una opción, en un cuadrito con un tinte suave de su color.
+function IconoAjuste({ nombre, color }) {
+  return (
+    <View style={[styles.iconoAjuste, { backgroundColor: color + '26' }]}>
+      <Feather name={nombre} size={17} color={color} />
+    </View>
+  );
+}
+
 
 
 const USUARIO_ID = 1;
 const CATEGORIAS_PRESUPUESTO = ['Comida', 'Transporte', 'Entretenimiento', 'Salud', 'Hogar', 'Otro'];
 
 export default function ConfiguracionScreen({ navigation }) {
-  const { theme, modo, toggleModo, colorKey, setColorKey, moneda, setMoneda, formatear, aCOP, montoParaEditar } = useTheme();
+  const { theme, modo, toggleModo, colorKey, setColorKey, moneda, setMoneda, formatear, aCOP, montoParaEditar, nombreUsuario, setNombreUsuario } = useTheme();
+  const [editandoNombre, setEditandoNombre] = useState(false);
+  const [nombreTemp, setNombreTemp] = useState('');
+  const colorActual = COLORES_ACENTO.find((c) => c.key === colorKey);
+  const guardarNombre = () => {
+    setNombreUsuario(nombreTemp.trim());
+    setEditandoNombre(false);
+  };
   const { esTablet } = useResponsiveLayout();
   const insets = useSafeAreaInsets();
 
@@ -206,7 +224,8 @@ const restaurarDesdeArchivo = async () => {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <View style={[styles.header, { paddingTop: insets.top + 10, borderColor: theme.border }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+        <Text style={[styles.headerSub, { color: theme.textMuted }]}>Personaliza Cero</Text>
         <Text style={[styles.headerTitulo, { color: theme.textPrimary }]}>Ajustes</Text>
       </View>
 
@@ -218,10 +237,49 @@ const restaurarDesdeArchivo = async () => {
           esTablet && { maxWidth: 600, alignSelf: 'center', width: '100%' },
         ]}
       >
+      {/* Perfil: nombre, moneda y color elegidos */}
+      <View style={[styles.perfil, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <View style={[styles.avatar, { backgroundColor: theme.accent + '26' }]}>
+          <Text style={[styles.avatarLetra, { color: theme.accent }]}>
+            {(nombreUsuario || 'C').trim().charAt(0).toUpperCase()}
+          </Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          {editandoNombre ? (
+            <TextInput
+              style={[styles.perfilInput, { color: theme.textPrimary, borderColor: theme.accent }]}
+              value={nombreTemp}
+              onChangeText={setNombreTemp}
+              onSubmitEditing={guardarNombre}
+              onBlur={guardarNombre}
+              placeholder="Tu nombre"
+              placeholderTextColor={theme.textMuted}
+              autoFocus
+              returnKeyType="done"
+            />
+          ) : (
+            <Text style={[styles.perfilNombre, { color: theme.textPrimary }]} numberOfLines={1}>
+              {nombreUsuario || 'Sin nombre'}
+            </Text>
+          )}
+          <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>
+            {moneda} · acento {(colorActual?.label || '').toLowerCase()}
+          </Text>
+        </View>
+        <TouchableOpacity
+          onPress={() => { setNombreTemp(nombreUsuario || ''); setEditandoNombre(true); }}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          accessibilityLabel="Cambiar tu nombre"
+        >
+          <Feather name="edit-2" size={16} color={theme.textMuted} />
+        </TouchableOpacity>
+      </View>
+
       {/* Modo oscuro */}
       <View style={[styles.seccion, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>APARIENCIA</Text>
+        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>Apariencia</Text>
         <View style={styles.row}>
+          <IconoAjuste nombre="moon" color={theme.textPrimary} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.seccionTitulo, { color: theme.textPrimary }]}>Modo oscuro</Text>
             <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>
@@ -231,8 +289,8 @@ const restaurarDesdeArchivo = async () => {
           <Switch
             value={modo === 'dark'}
             onValueChange={toggleModo}
-            trackColor={{ false: '#c4c4c4', true: '#444' }}
-            thumbColor={theme.accent}
+            trackColor={{ false: theme.border, true: theme.accent }}
+            thumbColor={(modo === 'dark') ? theme.background : "#ffffff"}
           />
         </View>
       </View>
@@ -242,8 +300,9 @@ const restaurarDesdeArchivo = async () => {
 
       {/* Detector de pagos por notificación */}
       <View style={[styles.seccion, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>DETECTOR DE PAGOS</Text>
+        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>Detector de pagos</Text>
         <View style={styles.row}>
+          <IconoAjuste nombre="bell" color={'#378ADD'} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.seccionTitulo, { color: theme.textPrimary }]}>Detectar pagos automáticamente</Text>
             <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>
@@ -253,16 +312,17 @@ const restaurarDesdeArchivo = async () => {
           <Switch
             value={detectorActivo}
             onValueChange={cambiarDetectorPagos}
-            trackColor={{ false: '#c4c4c4', true: '#444' }}
-            thumbColor={theme.accent}
+            trackColor={{ false: theme.border, true: theme.accent }}
+            thumbColor={(detectorActivo) ? theme.background : "#ffffff"}
           />
         </View>
       </View>
 
       {/* Notificación permanente de gastado hoy */}
       <View style={[styles.seccion, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>NOTIFICACIÓN PERMANENTE</Text>
+        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>Notificación permanente</Text>
         <View style={styles.row}>
+          <IconoAjuste nombre="bookmark" color={'#EF9F27'} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.seccionTitulo, { color: theme.textPrimary }]}>Mostrar "Gastado hoy" fija</Text>
             <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>
@@ -272,15 +332,15 @@ const restaurarDesdeArchivo = async () => {
           <Switch
             value={notifPermanenteActiva}
             onValueChange={cambiarNotifPermanente}
-            trackColor={{ false: '#c4c4c4', true: '#444' }}
-            thumbColor={theme.accent}
+            trackColor={{ false: theme.border, true: theme.accent }}
+            thumbColor={(notifPermanenteActiva) ? theme.background : "#ffffff"}
           />
         </View>
       </View>
 
       {/* Selector de color de acento */}
       <View style={[styles.seccion, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>COLOR DE ACENTO</Text>
+        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>Color de acento</Text>
         <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>
           Personaliza el color principal de la app
         </Text>
@@ -328,7 +388,7 @@ const restaurarDesdeArchivo = async () => {
 
       {/* Presupuestos por categoría */}
       <View style={[styles.seccion, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>PRESUPUESTOS</Text>
+        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>Presupuestos</Text>
         <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>
           Define un límite mensual por categoría
         </Text>
@@ -359,7 +419,7 @@ const restaurarDesdeArchivo = async () => {
 
       {/* Moneda de visualización */}
       <View style={[styles.seccion, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>MONEDA</Text>
+        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>Moneda</Text>
         <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>
           Visualiza todos los montos en esta moneda
         </Text>
@@ -399,14 +459,14 @@ const restaurarDesdeArchivo = async () => {
 
       {/* Exportar datos */}
       <View style={[styles.seccion, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>DATOS</Text>
+        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>Datos</Text>
 
         <TouchableOpacity
           style={[styles.exportBtn, { borderColor: theme.border }]}
           onPress={exportar}
           activeOpacity={0.8}
         >
-          <Feather name="download" size={18} color={theme.textPrimary} />
+          <IconoAjuste nombre="download" color={'#1D9E75'} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.seccionTitulo, { color: theme.textPrimary }]}>Exportar transacciones</Text>
             <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>Descarga un archivo CSV con todo tu historial</Text>
@@ -419,7 +479,7 @@ const restaurarDesdeArchivo = async () => {
           onPress={exportarPdf}
           activeOpacity={0.8}
         >
-          <Feather name="file-text" size={18} color={theme.textPrimary} />
+          <IconoAjuste nombre="file-text" color={'#E24B4A'} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.seccionTitulo, { color: theme.textPrimary }]}>Exportar como PDF</Text>
             <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>Genera un reporte con resumen y tabla de movimientos</Text>
@@ -432,7 +492,7 @@ const restaurarDesdeArchivo = async () => {
           onPress={() => navigation.navigate('Almacenamiento')}
           activeOpacity={0.8}
         >
-          <Feather name="hard-drive" size={18} color={theme.textPrimary} />
+          <IconoAjuste nombre="hard-drive" color={'#7F77DD'} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.seccionTitulo, { color: theme.textPrimary }]}>Uso de almacenamiento</Text>
             <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>Ve cuántos datos guarda la app en tu celular</Text>
@@ -445,7 +505,7 @@ const restaurarDesdeArchivo = async () => {
           onPress={() => navigation.navigate('Tutorial')}
           activeOpacity={0.8}
         >
-          <Feather name="help-circle" size={18} color={theme.textPrimary} />
+          <IconoAjuste nombre="help-circle" color={'#378ADD'} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.seccionTitulo, { color: theme.textPrimary }]}>Ver tutorial de nuevo</Text>
             <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>Repasa las funciones principales de la app</Text>
@@ -456,7 +516,7 @@ const restaurarDesdeArchivo = async () => {
 
       {/* Previsualización */}
       <View style={[styles.seccion, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>PREVISUALIZACIÓN</Text>
+        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>Previsualización</Text>
         <View style={[styles.preview, { backgroundColor: theme.background, borderColor: theme.border }]}>
           <View style={styles.previewRow}>
             <Text style={[styles.previewLabel, { color: theme.textSecondary }]}>Balance total</Text>
@@ -483,7 +543,7 @@ const restaurarDesdeArchivo = async () => {
 
 {/* Copia de seguridad */}
 <View style={[styles.seccion, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-  <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>COPIA DE SEGURIDAD</Text>
+  <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>Copia de seguridad</Text>
   <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>
     Todos tus datos viven solo en este celular. Sin una copia, perderlo, dañarlo o resetearlo de fábrica borra todo tu historial para siempre. El archivo incluye tus transacciones y datos de cobro sin cifrar — guárdalo en un lugar de confianza.
   </Text>
@@ -493,7 +553,7 @@ const restaurarDesdeArchivo = async () => {
     onPress={exportarBackup}
     activeOpacity={0.8}
   >
-    <Feather name="upload-cloud" size={18} color={theme.textPrimary} />
+    <IconoAjuste nombre="upload-cloud" color={'#1D9E75'} />
     <View style={{ flex: 1 }}>
       <Text style={[styles.seccionTitulo, { color: theme.textPrimary }]}>Generar copia de seguridad</Text>
       <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>Crea un archivo con todos tus datos para guardarlo donde quieras</Text>
@@ -506,7 +566,7 @@ const restaurarDesdeArchivo = async () => {
     onPress={restaurarDesdeArchivo}
     activeOpacity={0.8}
   >
-    <Feather name="download-cloud" size={18} color={theme.textPrimary} />
+    <IconoAjuste nombre="download-cloud" color={'#EF9F27'} />
     <View style={{ flex: 1 }}>
       <Text style={[styles.seccionTitulo, { color: theme.textPrimary }]}>Restaurar desde copia</Text>
       <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>Reemplaza tus datos actuales por los de un archivo de backup</Text>
@@ -517,16 +577,16 @@ const restaurarDesdeArchivo = async () => {
 
 
       {/* Zona de peligro */}
-      <View style={[styles.seccion, styles.seccionPeligro, { backgroundColor: theme.surface, borderColor: theme.textPrimary }]}>
-        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>ZONA DE PELIGRO</Text>
+      <View style={[styles.seccion, styles.seccionPeligro, { backgroundColor: theme.surface, borderColor: COLOR_PELIGRO + '66' }]}>
+        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>Zona de peligro</Text>
         <TouchableOpacity
-          style={[styles.resetBtn, { borderColor: theme.textPrimary }]}
+          style={styles.resetBtn}
           onPress={confirmarRestablecer}
           activeOpacity={0.8}
         >
-          <Feather name="alert-triangle" size={18} color={theme.textPrimary} />
+          <IconoAjuste nombre="alert-triangle" color={COLOR_PELIGRO} />
           <View style={{ flex: 1 }}>
-            <Text style={[styles.seccionTitulo, { color: theme.textPrimary }]}>Restablecer todos los datos</Text>
+            <Text style={[styles.seccionTitulo, { color: COLOR_PELIGRO }]}>Restablecer todos los datos</Text>
             <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>
               Borra transacciones en caché, recordatorios, presupuestos y meta de ahorro guardados en este celular
             </Text>
@@ -536,7 +596,7 @@ const restaurarDesdeArchivo = async () => {
 
       {/* Acerca de */}
       <View style={[styles.seccion, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>ACERCA DE</Text>
+        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>Acerca de</Text>
         <Text style={[styles.seccionTitulo, { color: theme.textPrimary }]}>Cero-Wallet App</Text>
         <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>
           Versión 1.2.0 · Gestión de gastos personales - Frank junior B.M - Version-Ceroapp
@@ -548,24 +608,27 @@ const restaurarDesdeArchivo = async () => {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1,
-  },
-  headerTitulo: { fontSize: 20, fontWeight: '800' },
-  scroll: { padding: 16, gap: 12, paddingBottom: 40 },
+  header: { paddingHorizontal: 20, paddingBottom: 8 },
+  headerSub: { fontSize: 12, fontWeight: '500' },
+  headerTitulo: { fontSize: 20, fontWeight: '800', marginTop: 2 },
+  scroll: { padding: 16, paddingTop: 4, gap: 12, paddingBottom: 24 },
 
-  seccion: { borderRadius: 18, borderWidth: 1, padding: 18, gap: 12 },
-  seccionPeligro: { borderWidth: 1.5 },
-  seccionLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 1.5 },
-  seccionTitulo: { fontSize: 17, fontWeight: '700' },
-  seccionDesc: { fontSize: 13, lineHeight: 18 },
+  perfil: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 22, borderWidth: 0, padding: 14 },
+  avatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  avatarLetra: { fontSize: 18, fontWeight: '800' },
+  perfilNombre: { fontSize: 16, fontWeight: '700' },
+  perfilInput: { fontSize: 16, fontWeight: '700', borderBottomWidth: 1, paddingVertical: 2 },
 
-  resetBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    borderWidth: 1, borderRadius: 12, padding: 14,
-  },
+  seccion: { borderRadius: 22, borderWidth: 0, padding: 16, gap: 10 },
+  seccionPeligro: { borderWidth: 1 },
+  seccionLabel: { fontSize: 12, fontWeight: '700' },
+  seccionTitulo: { fontSize: 15, fontWeight: '700' },
+  seccionDesc: { fontSize: 12, lineHeight: 17 },
+  iconoAjuste: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
 
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  resetBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
+
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
 
   coloresGrid: {
     flexDirection: 'row',
@@ -595,10 +658,7 @@ const styles = StyleSheet.create({
   presValor: { fontSize: 14, fontWeight: '700' },
   presInput: { fontSize: 14, fontWeight: '700', borderBottomWidth: 1, minWidth: 90, textAlign: 'right', padding: 2 },
 
-  exportBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    borderWidth: 1, borderRadius: 12, padding: 14,
-  },
+  exportBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
 
   preview: { borderRadius: 12, borderWidth: 1, padding: 14, gap: 12 },
   previewRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

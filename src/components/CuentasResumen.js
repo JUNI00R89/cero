@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
   container: { paddingHorizontal: 16, gap: 8 },
   card: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    borderRadius: 12, borderWidth: 1,
+    borderRadius: 12, borderWidth: 0,
     paddingVertical: 8, paddingHorizontal: 10,
   },
   icono: { width: 22, height: 22, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },

@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
   cargandoWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scroll: { padding: 16, gap: 10 },
 
-  totalCard: { borderRadius: 18, borderWidth: 1, padding: 20, alignItems: 'center', gap: 4 },
+  totalCard: { borderRadius: 20, borderWidth: 0, padding: 20, alignItems: 'center', gap: 4 },
   totalLabel: { fontSize: 12 },
   totalValor: { fontSize: 30, fontWeight: '800' },
   totalHint: { fontSize: 12 },
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
 
   fila: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    borderRadius: 14, borderWidth: 1, padding: 12,
+    borderRadius: 20, borderWidth: 0, padding: 12,
   },
   icono: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   filaTitulo: { fontSize: 13, fontWeight: '600' },

@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
   scroll: { padding: 16, gap: 10 },
   desc: { fontSize: 12, marginBottom: 4 },
   vacio: { alignItems: 'center', padding: 30, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed' },
-  card: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, borderWidth: 1, padding: 14 },
+  card: { flexDirection: 'row', alignItems: 'center', borderRadius: 20, borderWidth: 0, padding: 14 },
   cardNombre: { fontSize: 14, fontWeight: '700' },
   cardBanco: { fontSize: 12, marginTop: 2 },
   cardSaldo: { fontSize: 14, fontWeight: '800' },

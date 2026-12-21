@@ -295,12 +295,12 @@ const styles = StyleSheet.create({
   headerTitulo: { fontSize: 16, fontWeight: '700' },
 
   resumenRow: { flexDirection: 'row', gap: 10, padding: 16, paddingBottom: 0 },
-  resumenCard: { flex: 1, borderRadius: 14, borderWidth: 1, padding: 12, gap: 4 },
+  resumenCard: { flex: 1, borderRadius: 20, borderWidth: 0, padding: 12, gap: 4 },
   resumenLabel: { fontSize: 11 },
   resumenMonto: { fontSize: 18, fontWeight: '800' },
 
   card: {
-    padding: 12, borderRadius: 14, borderWidth: 1, marginBottom: 8, gap: 8,
+    padding: 12, borderRadius: 20, borderWidth: 0, marginBottom: 8, gap: 8,
   },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   icono: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },

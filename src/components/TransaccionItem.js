@@ -5,19 +5,21 @@ import { useTheme } from '../context/ThemeContext';
 import { eliminar } from '../services/offlineTransacciones';
 import TransaccionDetalleModal from './TransaccionDetalleModal';
 import FadeInItem from './FadeInItem';
+import { estiloCategoria, coloresFlujo } from '../constants/coloresCategoria';
 
-
-
-
-const ICONOS = {
-  Comida: 'coffee',
-  Transporte: 'truck',
-  Entretenimiento: 'film',
-  Salud: 'heart',
-  Hogar: 'home',
-  Salario: 'briefcase',
-  Otro: 'tag',
-};
+// Esquinas según el lugar del movimiento dentro de su grupo del día, para que
+// los movimientos de un mismo día se vean como una sola tarjeta.
+const RADIO = 16;
+function formaGrupo(posicion) {
+  switch (posicion) {
+    case 'primero': return { borderTopLeftRadius: RADIO, borderTopRightRadius: RADIO, marginVertical: 0 };
+    // Sin bordes: los movimientos del mismo día se separan con una línea fina.
+    case 'medio': return { marginVertical: 0, borderTopWidth: StyleSheet.hairlineWidth };
+    case 'ultimo': return { borderBottomLeftRadius: RADIO, borderBottomRightRadius: RADIO, marginVertical: 0, borderTopWidth: StyleSheet.hairlineWidth };
+    case 'unico': return { borderRadius: RADIO, marginVertical: 0 };
+    default: return { borderRadius: 14 };
+  }
+}
 
 function formatFecha(fechaStr) {
   if (!fechaStr) return '';
@@ -25,13 +27,17 @@ function formatFecha(fechaStr) {
   return d.toLocaleDateString('es-CO', { day: '2-digit', month: 'short' });
 }
 
-export default function TransaccionItem({ transaccion, onEliminado }) {
-  const { theme, formatear } = useTheme();
+export default function TransaccionItem({ transaccion, onEliminado, posicion, mostrarFecha = true }) {
+  const { theme, modo, formatear } = useTheme();
+  const flujo = coloresFlujo(modo);
   const [modalVisible, setModalVisible] = useState(false);
 
   const esGasto = transaccion.tipo === 'GASTO';
-  const categoria = transaccion.categoria?.nombre || 'Otro';
-  const icono = ICONOS[categoria] || 'tag';
+  const cat = estiloCategoria(transaccion.categoria);
+  const categoria = cat.nombre;
+  const detalle = mostrarFecha
+    ? (transaccion.fecha ? formatFecha(transaccion.fecha) : '')
+    : (transaccion.hora ? String(transaccion.hora).slice(0, 5) : '');
 
   const confirmarEliminar = () => {
     Alert.alert(
@@ -58,12 +64,12 @@ export default function TransaccionItem({ transaccion, onEliminado }) {
   return (
     <FadeInItem>
       <TouchableOpacity
-        style={[styles.item, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        style={[styles.item, { backgroundColor: theme.surface, borderColor: theme.border }, formaGrupo(posicion)]}
         onPress={() => setModalVisible(true)}
         activeOpacity={0.7}
       >
-        <View style={[styles.icono, { backgroundColor: theme.surfaceHover }]}>
-          <Feather name={icono} size={19} color={theme.textPrimary} />
+        <View style={[styles.icono, { backgroundColor: cat.fondo }]}>
+          <Feather name={cat.icono} size={18} color={cat.color} />
         </View>
 
         <View style={styles.info}>
@@ -81,24 +87,14 @@ export default function TransaccionItem({ transaccion, onEliminado }) {
           </View>
           <Text style={[styles.meta, { color: theme.textSecondary }]}>
             {categoria}
-            {transaccion.fecha ? `  ·  ${formatFecha(transaccion.fecha)}` : ''}
+            {detalle ? `  ·  ${detalle}` : ''}
           </Text>
         </View>
 
-        <View style={styles.montoWrap}>
-          <View style={styles.montoRow}>
-            <Feather name={esGasto ? 'arrow-down' : 'arrow-up'} size={13} color={theme.textPrimary} />
-            <Text style={[styles.monto, { color: theme.textPrimary }]}>
-              {esGasto ? '−' : '+'}
-              {formatear(transaccion.monto)}
-            </Text>
-          </View>
-          <View style={[styles.badge, { backgroundColor: theme.surfaceHover }]}>
-            <Text style={[styles.badgeText, { color: theme.textSecondary }]}>
-              {esGasto ? 'Gasto' : 'Ingreso'}
-            </Text>
-          </View>
-        </View>
+        <Text style={[styles.monto, { color: esGasto ? theme.textPrimary : flujo.ingreso }]}>
+          {esGasto ? '−' : '+'}
+          {formatear(transaccion.monto)}
+        </Text>
 
         <TouchableOpacity
           onPress={confirmarEliminar}
@@ -121,18 +117,14 @@ export default function TransaccionItem({ transaccion, onEliminado }) {
 const styles = StyleSheet.create({
   item: {
     flexDirection: 'row', alignItems: 'center',
-    paddingVertical: 14, paddingHorizontal: 16,
+    paddingVertical: 12, paddingHorizontal: 14,
     marginHorizontal: 16, marginVertical: 4,
-    borderRadius: 14, borderWidth: 1, gap: 10,
+    gap: 12,
   },
-  icono: { width: 44, height: 44, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+  icono: { width: 40, height: 40, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
   info: { flex: 1 },
   descripcion: { fontSize: 15, fontWeight: '600', letterSpacing: 0.1 },
   meta: { fontSize: 12, marginTop: 3 },
-  montoWrap: { alignItems: 'flex-end', gap: 4 },
-  montoRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   monto: { fontSize: 15, fontWeight: '700', letterSpacing: 0.2 },
-  badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
-  badgeText: { fontSize: 10, fontWeight: '600' },
   trashBtn: { padding: 4, marginLeft: 4 },
 });

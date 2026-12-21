@@ -19,16 +19,17 @@ const BASE_DARK = {
   textMuted:     '#5a5a5a',
 };
 
+// Modo claro en grises cálidos en vez de blanco puro, para que no encandile.
 const BASE_LIGHT = {
-  background:    '#ffffff',
-  surface:       '#f2f2f2',
-  surfaceHover:  '#e8e8e8',
-  card:          '#f7f7f7',
-  border:        '#dcdcdc',
-  borderLight:   '#cacaca',
-  textPrimary:   '#000000',
-  textSecondary: '#5a5a5a',
-  textMuted:     '#9a9a9a',
+  background:    '#ECEBE7',
+  surface:       '#F5F4F0',
+  surfaceHover:  '#E4E2DC',
+  card:          '#F2F1ED',
+  border:        '#DCDAD3',
+  borderLight:   '#CFCDC6',
+  textPrimary:   '#1C1C1A',
+  textSecondary: '#5C5A55',
+  textMuted:     '#9A978F',
 };
 
 const KEY_MODO   = STORAGE_KEYS.THEME_MODO;

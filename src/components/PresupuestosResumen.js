@@ -97,7 +97,7 @@ export default function PresupuestosResumen({ transacciones }) {
 }
 
 const styles = StyleSheet.create({
-  container: { borderRadius: 14, borderWidth: 1, padding: 12, marginHorizontal: 16, marginTop: 10, gap: 12 },
+  container: { borderRadius: 20, borderWidth: 0, padding: 12, marginHorizontal: 16, marginTop: 10, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   titulo: { fontSize: 14, fontWeight: '700' },
   fila: { gap: 6 },

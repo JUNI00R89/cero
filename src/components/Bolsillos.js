@@ -171,7 +171,7 @@ export default function Bolsillos() {
 }
 
 const styles = StyleSheet.create({
-  container: { borderRadius: 16, borderWidth: 1, padding: 16, marginHorizontal: 16, marginTop: 12, gap: 10 },
+  container: { borderRadius: 20, borderWidth: 0, padding: 16, marginHorizontal: 16, marginTop: 12, gap: 10 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   titulo: { fontSize: 14, fontWeight: '700' },
   vacio: { fontSize: 12, lineHeight: 18 },

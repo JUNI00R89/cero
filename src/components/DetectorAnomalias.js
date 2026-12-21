@@ -67,7 +67,7 @@ export default function DetectorAnomalias({ transacciones }) {
 }
 
 const styles = StyleSheet.create({
-  container: { borderRadius: 14, borderWidth: 1, padding: 12, marginHorizontal: 16, marginTop: 10, gap: 8 },
+  container: { borderRadius: 20, borderWidth: 0, padding: 12, marginHorizontal: 16, marginTop: 10, gap: 8 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   titulo: { fontSize: 14, fontWeight: '700' },
   texto: { fontSize: 12, lineHeight: 17 },
