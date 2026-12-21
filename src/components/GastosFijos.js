@@ -10,7 +10,8 @@ import {
   cambiarAutomatico, registrarGastosFijosAutomaticos,
 } from '../services/gastosFijos';
 
-const COLOR_ATRASADO = '#ef4444';
+const COLOR_PAGO_ATRASADO = '#ef4444';
+const COLOR_SIN_RECIBIR = '#EF9F27';
 
 const CUENTAS_INGRESO = [
   { key: 'Cuenta', icono: 'home' },
@@ -46,6 +47,8 @@ const TEXTOS = {
 export default function GastosFijos({ tipo = 'GASTO' }) {
   const T = TEXTOS[tipo] ?? TEXTOS.GASTO;
   const esIngreso = tipo === 'INGRESO';
+  // Un ingreso que no ha llegado no es una alerta como un pago atrasado.
+  const COLOR_ATRASADO = esIngreso ? COLOR_SIN_RECIBIR : COLOR_PAGO_ATRASADO;
   const { theme, formatear, aCOP, montoParaEditar } = useTheme();
   const [gastos, setGastos] = useState([]);
   const [categorias, setCategorias] = useState([]);
@@ -206,7 +209,7 @@ export default function GastosFijos({ tipo = 'GASTO' }) {
         <>
           <View style={styles.resumenRow}>
             {hayAtrasados && (
-              <Feather name="alert-circle" size={13} color={COLOR_ATRASADO} style={{ marginRight: 4 }} />
+              <Feather name={esIngreso ? 'clock' : 'alert-circle'} size={13} color={COLOR_ATRASADO} style={{ marginRight: 4 }} />
             )}
             <Text style={[styles.resumen, { color: hayAtrasados ? COLOR_ATRASADO : theme.textSecondary }]}>
               {pendientes.length === 0
@@ -224,7 +227,7 @@ export default function GastosFijos({ tipo = 'GASTO' }) {
                 activeOpacity={0.7}
               >
                 <Feather
-                  name={gasto.pagadoEsteMes ? 'check-circle' : gasto.atrasado ? 'alert-circle' : 'circle'}
+                  name={gasto.pagadoEsteMes ? 'check-circle' : gasto.atrasado ? (esIngreso ? 'clock' : 'alert-circle') : 'circle'}
                   size={20}
                   color={gasto.pagadoEsteMes ? theme.accent : gasto.atrasado ? COLOR_ATRASADO : theme.textMuted}
                 />
@@ -382,7 +385,7 @@ export default function GastosFijos({ tipo = 'GASTO' }) {
                 <Text style={{ color: theme.textSecondary, fontWeight: '600' }}>Cancelar</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.modalBtn, { backgroundColor: theme.accent }]} onPress={confirmarPago}>
-                <Text style={{ color: theme.background, fontWeight: '700' }}>Confirmar pago</Text>
+                <Text style={{ color: theme.background, fontWeight: '700' }}>{esIngreso ? 'Confirmar' : 'Confirmar pago'}</Text>
               </TouchableOpacity>
             </View>
           </View>
