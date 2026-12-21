@@ -264,6 +264,18 @@ export async function guardarConfigRecordatorioGasto({ activo, hora }) {
   return true;
 }
 
+// Aviso inmediato cuando la app registró sola uno o más gastos fijos.
+export async function notificarGastosFijosRegistrados(gastos) {
+  const total = gastos.reduce((s, g) => s + (Number(g.monto) || 0), 0);
+  const cuerpo = gastos.length === 1
+    ? `${gastos[0].nombre}: ${formatear(Number(gastos[0].monto))}. Si no lo pagaste, puedes deshacerlo en Gastos fijos.`
+    : `${gastos.map((g) => g.nombre).join(', ')} (${formatear(total)} en total). Puedes deshacerlos en Gastos fijos.`;
+  await Notifications.scheduleNotificationAsync({
+    content: { title: gastos.length === 1 ? 'Gasto fijo registrado' : 'Gastos fijos registrados', body: cuerpo },
+    trigger: null,
+  });
+}
+
 export async function cancelarNotificacion(notifId) {
   if (!notifId) return;
   await Notifications.cancelScheduledNotificationAsync(notifId);

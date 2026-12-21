@@ -16,6 +16,7 @@ import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { tieneBloqueoActivo } from './src/services/bloqueo';
 import { pedirPermisoNotificaciones, actualizarNotificacionPermanente, estaActivaNotificacionPermanente, sincronizarRecordatorioGasto } from './src/services/notificaciones';
 import { calcularDatosWidget } from './src/utils/widgetData';
+import { registrarGastosFijosAutomaticos } from './src/services/gastosFijos';
 import { STORAGE_KEYS } from './src/constants/storageKeys';
 
 import HomeScreen from './src/screens/HomeScreen';
@@ -234,6 +235,9 @@ function AppConBloqueo() {
         const info = await calcularDatosWidget();
         await actualizarNotificacionPermanente(info);
       }
+      // Registra los gastos fijos automáticos que ya vencieron este mes
+      // (antes del recordatorio, para que cuenten como movimientos de hoy).
+      await registrarGastosFijosAutomaticos().catch(() => {});
       // Reprograma el recordatorio diario de gastos de los próximos días.
       await sincronizarRecordatorioGasto();
     })();
