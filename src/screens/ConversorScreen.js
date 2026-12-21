@@ -236,13 +236,13 @@ const styles = StyleSheet.create({
   cargandoWrap: { alignItems: 'center', paddingTop: 60, gap: 12 },
   cargandoText: { fontSize: 14 },
 
-  card: { borderRadius: 18, borderWidth: 1, padding: 16, gap: 4 },
+  card: { borderRadius: 20, borderWidth: 0, padding: 16, gap: 4 },
 
   label: { fontSize: 10, fontWeight: '700', letterSpacing: 1.2 },
 
   swapCard: { gap: 0 },
   divisaBox: {
-    borderRadius: 18, borderWidth: 1, padding: 16, gap: 10,
+    borderRadius: 20, borderWidth: 0, padding: 16, gap: 10,
   },
   divisaContenido: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   pillMoneda: {

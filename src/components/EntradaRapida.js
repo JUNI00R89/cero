@@ -180,7 +180,7 @@ export default function EntradaRapida({ onGuardado }) {
 
 const styles = StyleSheet.create({
   // Entrada rápida en una sola línea, más delgada que antes.
-  wrap: { borderRadius: 18, borderWidth: 1, padding: 6, paddingLeft: 14, gap: 8, marginHorizontal: 16, marginTop: 10 },
+  wrap: { borderRadius: 18, borderWidth: 0, padding: 6, paddingLeft: 14, gap: 8, marginHorizontal: 16, marginTop: 10 },
 
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   input: { flex: 1, fontSize: 15 },

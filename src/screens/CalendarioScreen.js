@@ -46,7 +46,7 @@ function formaFila(i, total) {
     borderTopRightRadius: i === 0 ? r : 0,
     borderBottomLeftRadius: i === total - 1 ? r : 0,
     borderBottomRightRadius: i === total - 1 ? r : 0,
-    marginTop: i === 0 ? 0 : -1,
+    borderTopWidth: i === 0 ? 0 : StyleSheet.hairlineWidth,
   };
 }
 
@@ -270,34 +270,52 @@ export default function CalendarioScreen() {
                 style={styles.celda}
                 onPress={() => setDiaSeleccionado(dia === diaSeleccionado ? null : dia)}
               >
-                {/* Cuadro del día: número y punto centrados juntos */}
+                {/* Hoy: cuadrito redondeado relleno. Elegido: aro fino de color.
+                    El punto (pago pendiente o pagado) va siempre debajo. */}
                 <View style={[
-                  styles.diaCaja,
-                  seleccionado && !today && { backgroundColor: theme.accent + '25' },
-                  seleccionado && today && { borderColor: theme.accent, borderWidth: 1 },
+                  styles.diaNumWrap,
+                  today && { backgroundColor: theme.accent, borderRadius: 8, width: escalarAncho(26), height: escalarAncho(24) },
+                  seleccionado && !today && {
+                    borderColor: theme.accent, borderWidth: 1.5,
+                    width: escalarAncho(30), height: escalarAncho(30), borderRadius: escalarAncho(15),
+                  },
                 ]}>
-                  <View style={[
-                    styles.diaNumWrap,
-                    today && { backgroundColor: theme.accent, borderRadius: 20 },
-                  ]}>
-                    <Text style={[
-                      styles.diaNum,
-                      { color: today ? theme.background : seleccionado ? theme.accent : theme.textPrimary },
-                    ]}>{dia}</Text>
-                  </View>
-                  <View style={[
-                    styles.punto,
-                    {
-                      backgroundColor: !conRec
+                  <Text style={[
+                    styles.diaNum,
+                    { color: today ? theme.background : seleccionado ? theme.accent : theme.textPrimary },
+                    (today || seleccionado) && { fontWeight: '800' },
+                  ]}>{dia}</Text>
+                </View>
+                <View style={[
+                  styles.punto,
+                  {
+                    backgroundColor: seleccionado && !conRec
+                      ? 'transparent'
+                      : !conRec
                         ? 'transparent'
                         : pendiente ? theme.accent : theme.textMuted,
-                    },
-                  ]} />
-                </View>
+                  },
+                ]} />
               </TouchableOpacity>
             );
           })}
         </View>
+        </View>
+
+        {/* Leyenda de las marcas del calendario */}
+        <View style={styles.leyenda}>
+          <View style={styles.leyendaItem}>
+            <View style={[styles.leyendaHoy, { backgroundColor: theme.accent }]} />
+            <Text style={[styles.leyendaTexto, { color: theme.textMuted }]}>Hoy</Text>
+          </View>
+          <View style={styles.leyendaItem}>
+            <View style={[styles.leyendaElegido, { borderColor: theme.accent }]} />
+            <Text style={[styles.leyendaTexto, { color: theme.textMuted }]}>Elegido</Text>
+          </View>
+          <View style={styles.leyendaItem}>
+            <View style={[styles.punto, { backgroundColor: theme.accent, marginTop: 0 }]} />
+            <Text style={[styles.leyendaTexto, { color: theme.textMuted }]}>Pago pendiente</Text>
+          </View>
         </View>
 
         {!diaSeleccionado && (
@@ -527,21 +545,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20, paddingBottom: 12,
   },
   navBtn: {
-    width: 40, height: 40, borderRadius: 20, borderWidth: 1,
+    width: 40, height: 40, borderRadius: 20, borderWidth: 0,
     alignItems: 'center', justifyContent: 'center',
   },
   mesTitulo:       { fontSize: 20, fontWeight: '800', marginTop: 2 },
   pendienteLabel:  { fontSize: 12, fontWeight: '500' },
 
-  calTarjeta: { marginHorizontal: 16, borderRadius: 22, borderWidth: 1, paddingHorizontal: 8, paddingBottom: 10 },
+  calTarjeta: { marginHorizontal: 16, borderRadius: 22, borderWidth: 0, paddingHorizontal: 8, paddingBottom: 10 },
   semanasRow: { flexDirection: 'row', paddingVertical: 10 },
   diaSemana:  { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '700' },
 
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  diaCaja: {
-    width: '88%', height: '92%', borderRadius: 12,
-    alignItems: 'center', justifyContent: 'center',
-  },
+  leyenda: { flexDirection: 'row', gap: 16, paddingHorizontal: 24, marginTop: 10 },
+  leyendaItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  leyendaHoy: { width: 14, height: 12, borderRadius: 4 },
+  leyendaElegido: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.5 },
+  leyendaTexto: { fontSize: 11 },
   pista: { textAlign: 'center', fontSize: 13, marginTop: 20 },
   seccionSub: { fontSize: 12, fontWeight: '700', marginBottom: 6, marginLeft: 4 },
 celda: {
@@ -551,11 +570,11 @@ celda: {
     alignItems: 'center', justifyContent: 'center',
   },
   diaNumWrap: {
-    width: escalarAncho(28), height: escalarAncho(28),
+    width: escalarAncho(30), height: escalarAncho(28),
     alignItems: 'center', justifyContent: 'center',
   },
   diaNum:     { fontSize: escalarFuente(14), fontWeight: '500' },
-  punto:      { width: 5, height: 5, borderRadius: 3, marginTop: 1 },
+  punto:      { width: 5, height: 5, borderRadius: 3, marginTop: 3 },
 
   seccion:       { paddingHorizontal: 16, paddingTop: 16 },
   seccionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
@@ -563,12 +582,12 @@ celda: {
   addBtn:        { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14 },
   addBtnText:    { fontWeight: '700', fontSize: 13 },
 
-  emptyDia:     { alignItems: 'center', padding: 24, borderRadius: 18, borderWidth: 1, gap: 8 },
+  emptyDia:     { alignItems: 'center', padding: 24, borderRadius: 18, borderWidth: 0, gap: 8 },
   emptyDiaText: { fontSize: 14 },
 
   recCard: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    paddingVertical: 12, paddingHorizontal: 14, borderWidth: 1,
+    paddingVertical: 12, paddingHorizontal: 14,
   },
   recIcono: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   recInfo:  { flex: 1 },
@@ -578,7 +597,7 @@ celda: {
 
   recCardCompacto: {
     flexDirection: 'row', alignItems: 'center',
-    padding: 12, borderWidth: 1, gap: 2,
+    padding: 12, gap: 2,
   },
   recDiaNum:    { fontSize: 18, fontWeight: '800', width: 32, textAlign: 'center' },
   recDescComp:  { flex: 1, fontSize: 13, fontWeight: '500', marginHorizontal: 4 },

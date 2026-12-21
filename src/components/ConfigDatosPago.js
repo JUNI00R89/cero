@@ -94,7 +94,7 @@ export default function ConfigDatosPago() {
 }
 
 const styles = StyleSheet.create({
-  seccion: { borderRadius: 22, borderWidth: 1, padding: 16, gap: 10 },
+  seccion: { borderRadius: 22, borderWidth: 0, padding: 16, gap: 10 },
   seccionLabel: { fontSize: 12, fontWeight: '700' },
   seccionDesc: { fontSize: 13, marginBottom: 4 },
   input: { borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 14 },

@@ -13,8 +13,9 @@ const RADIO = 16;
 function formaGrupo(posicion) {
   switch (posicion) {
     case 'primero': return { borderTopLeftRadius: RADIO, borderTopRightRadius: RADIO, marginVertical: 0 };
-    case 'medio': return { marginVertical: 0, marginTop: -1 };
-    case 'ultimo': return { borderBottomLeftRadius: RADIO, borderBottomRightRadius: RADIO, marginVertical: 0, marginTop: -1 };
+    // Sin bordes: los movimientos del mismo día se separan con una línea fina.
+    case 'medio': return { marginVertical: 0, borderTopWidth: StyleSheet.hairlineWidth };
+    case 'ultimo': return { borderBottomLeftRadius: RADIO, borderBottomRightRadius: RADIO, marginVertical: 0, borderTopWidth: StyleSheet.hairlineWidth };
     case 'unico': return { borderRadius: RADIO, marginVertical: 0 };
     default: return { borderRadius: 14 };
   }
@@ -118,7 +119,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center',
     paddingVertical: 12, paddingHorizontal: 14,
     marginHorizontal: 16, marginVertical: 4,
-    borderWidth: 1, gap: 12,
+    gap: 12,
   },
   icono: { width: 40, height: 40, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
   info: { flex: 1 },

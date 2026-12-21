@@ -613,13 +613,13 @@ const styles = StyleSheet.create({
   headerTitulo: { fontSize: 20, fontWeight: '800', marginTop: 2 },
   scroll: { padding: 16, paddingTop: 4, gap: 12, paddingBottom: 24 },
 
-  perfil: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 22, borderWidth: 1, padding: 14 },
+  perfil: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 22, borderWidth: 0, padding: 14 },
   avatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   avatarLetra: { fontSize: 18, fontWeight: '800' },
   perfilNombre: { fontSize: 16, fontWeight: '700' },
   perfilInput: { fontSize: 16, fontWeight: '700', borderBottomWidth: 1, paddingVertical: 2 },
 
-  seccion: { borderRadius: 22, borderWidth: 1, padding: 16, gap: 10 },
+  seccion: { borderRadius: 22, borderWidth: 0, padding: 16, gap: 10 },
   seccionPeligro: { borderWidth: 1 },
   seccionLabel: { fontSize: 12, fontWeight: '700' },
   seccionTitulo: { fontSize: 15, fontWeight: '700' },

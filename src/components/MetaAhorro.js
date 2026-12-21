@@ -325,7 +325,7 @@ const MetaAhorro = forwardRef(function MetaAhorro({ onCantidad }, ref) {
 export default MetaAhorro;
 
 const styles = StyleSheet.create({
-  container: { borderRadius: 20, borderWidth: 1, padding: 14, marginHorizontal: 16, marginTop: 10, gap: 10 },
+  container: { borderRadius: 20, borderWidth: 0, padding: 14, marginHorizontal: 16, marginTop: 10, gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   icono: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   titulo: { fontSize: 14, fontWeight: '700', flexShrink: 1 },
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
   aporteBtn: { paddingVertical: 5, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1 },
   aporteBtnTexto: { fontWeight: '700', fontSize: 12 },
 
-  resumen: { borderRadius: 22, borderWidth: 1, padding: 16, marginHorizontal: 16, marginTop: 0, gap: 2 },
+  resumen: { borderRadius: 22, borderWidth: 0, padding: 16, marginHorizontal: 16, marginTop: 0, gap: 2 },
   resumenEtiqueta: { fontSize: 12, fontWeight: '600' },
 
   crearBtn: {

@@ -44,7 +44,7 @@ export default function SeccionScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingBottom: 8 },
-  volver: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  volver: { width: 40, height: 40, borderRadius: 20, borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
   sub: { fontSize: 12, fontWeight: '500' },
   titulo: { fontSize: 20, fontWeight: '800', marginTop: 2 },
 });

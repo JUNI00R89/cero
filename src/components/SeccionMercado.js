@@ -68,7 +68,7 @@ export default function SeccionMercado() {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 18, borderWidth: 1, padding: 16, gap: 10 },
+  card: { borderRadius: 20, borderWidth: 0, padding: 16, gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   titulo: { fontSize: 14, fontWeight: '700', flex: 1 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 10 },

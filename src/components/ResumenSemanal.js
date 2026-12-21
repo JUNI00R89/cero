@@ -106,7 +106,7 @@ export default function ResumenSemanal({ transacciones }) {
 }
 
 const styles = StyleSheet.create({
-  container: { borderRadius: 22, borderWidth: 1, padding: 16, marginHorizontal: 16, marginTop: 12 },
+  container: { borderRadius: 22, borderWidth: 0, padding: 16, marginHorizontal: 16, marginTop: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
   titulo: { fontSize: 14, fontWeight: '700', flex: 1 },
   monto: { fontSize: 15, fontWeight: '800' },

@@ -51,7 +51,7 @@ export default function GastoHormiga({ transacciones }) {
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    borderRadius: 14, borderWidth: 1, padding: 12,
+    borderRadius: 20, borderWidth: 0, padding: 12,
     marginHorizontal: 16, marginTop: 12,
   },
   icono: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },

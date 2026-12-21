@@ -24,8 +24,6 @@ import AnimatedNumber from '../components/AnimatedNumber';
 import PressableScale from '../components/PressableScale';
 import { fechaLocalHoy } from '../utils/fechas';
 import { tomarPagoPendiente } from '../services/notificacionesPago';
-import CuantoPuedoGastar from '../components/CuantoPuedoGastar';
-import ConsejoSemana from '../components/ConsejoSemana';
 import { obtenerPresupuestos } from '../services/presupuestos';
 import { coloresFlujo } from '../constants/coloresCategoria';
 
@@ -239,24 +237,9 @@ export default function HomeScreen({ navigation }) {
         </PressableScale>
       </View>
 
-      <View style={[styles.balanceCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <View style={styles.balanceFila}>
-          <Text style={[styles.saldoLabel, { color: theme.textSecondary }]}>Balance total</Text>
-          {comparacionMes && (
-            <View style={[styles.chipMes, {
-              backgroundColor: (comparacionMes.pct <= 0 ? flujo.ingreso : flujo.gasto) + '22',
-            }]}>
-              <Feather
-                name={comparacionMes.pct <= 0 ? 'trending-down' : 'trending-up'}
-                size={11}
-                color={comparacionMes.pct <= 0 ? flujo.ingreso : flujo.gasto}
-              />
-              <Text style={[styles.chipTexto, { color: comparacionMes.pct <= 0 ? flujo.ingreso : flujo.gasto }]}>
-                Gastos {Math.abs(comparacionMes.pct)}% {comparacionMes.pct <= 0 ? 'menos' : 'más'} que {comparacionMes.mes}
-              </Text>
-            </View>
-          )}
-        </View>
+      {/* Balance integrado en la pantalla, sin tarjeta */}
+      <View style={styles.balance}>
+        <Text style={[styles.saldoLabel, { color: theme.textSecondary }]}>Balance total</Text>
         <AnimatedNumber
           value={total}
           formatear={formatearSaldo}
@@ -271,41 +254,28 @@ export default function HomeScreen({ navigation }) {
             );
           }}
         />
-        <View style={styles.stats}>
-          <View style={[styles.statCard, { backgroundColor: theme.background }]}>
-            <View style={[styles.statIcono, { backgroundColor: flujo.ingreso + '26' }]}>
-              <Feather name="arrow-up-right" size={16} color={flujo.ingreso} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Ingresos</Text>
-              <AnimatedNumber
-                value={ingresos}
-                formatear={formatearIngresos}
-                style={[styles.statValue, { color: theme.textPrimary }]}
-              />
-            </View>
+        <View style={styles.flujoFila}>
+          <View style={styles.flujoItem}>
+            <Feather name="arrow-up-right" size={14} color={flujo.ingreso} />
+            <AnimatedNumber value={ingresos} formatear={formatearIngresos} style={[styles.flujoTexto, { color: flujo.ingreso }]} />
           </View>
-          <View style={[styles.statCard, { backgroundColor: theme.background }]}>
-            <View style={[styles.statIcono, { backgroundColor: flujo.gasto + '26' }]}>
-              <Feather name="arrow-down-right" size={16} color={flujo.gasto} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Gastos</Text>
-              <AnimatedNumber
-                value={gastos}
-                formatear={formatearGastos}
-                style={[styles.statValue, { color: theme.textPrimary }]}
-              />
-            </View>
+          <View style={styles.flujoItem}>
+            <Feather name="arrow-down-right" size={14} color={flujo.gasto} />
+            <AnimatedNumber value={gastos} formatear={formatearGastos} style={[styles.flujoTexto, { color: flujo.gasto }]} />
           </View>
         </View>
+        {comparacionMes && (
+          <Text style={[styles.comparacion, { color: comparacionMes.pct <= 0 ? flujo.ingreso : flujo.gasto }]}>
+            Gastos {Math.abs(comparacionMes.pct)}% {comparacionMes.pct <= 0 ? 'menos' : 'más'} que {comparacionMes.mes}
+          </Text>
+        )}
         {presupuestoMes && (
           <View style={{ marginTop: 12 }}>
             <View style={styles.balanceFila}>
               <Text style={[styles.presupuestoLabel, { color: theme.textSecondary }]}>Presupuesto del mes</Text>
               <Text style={[styles.presupuestoLabel, { color: colorPresupuesto }]}>{presupuestoMes.pct}%</Text>
             </View>
-            <View style={[styles.barraFondo, { backgroundColor: theme.border }]}>
+            <View style={[styles.barraFondo, { backgroundColor: theme.surfaceHover }]}>
               <View style={[styles.barraRelleno, {
                 width: `${Math.min(presupuestoMes.pct, 100)}%`,
                 backgroundColor: colorPresupuesto,
@@ -317,8 +287,6 @@ export default function HomeScreen({ navigation }) {
 
       <ResumenSemanal transacciones={transacciones} />
       <EntradaRapida onGuardado={cargarDatos} />
-      <CuantoPuedoGastar transacciones={transacciones} />
-      <ConsejoSemana transacciones={transacciones} onIrMetas={() => navigation.navigate('Metas')} />
 
       {proximos.length > 0 && (
         <View style={styles.proxSection}>
@@ -503,11 +471,15 @@ const styles = StyleSheet.create({
   fechaHoy: { fontSize: 12, fontWeight: '500' },
   saludo: { fontSize: 20, fontWeight: '800', marginTop: 2 },
   botonRedondo: {
-    width: 40, height: 40, borderRadius: 20, borderWidth: 1,
+    width: 40, height: 40, borderRadius: 20, borderWidth: 0,
     justifyContent: 'center', alignItems: 'center',
   },
 
-  balanceCard: { marginHorizontal: 16, borderRadius: 22, borderWidth: 1, padding: 16 },
+  balance: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 6 },
+  flujoFila: { flexDirection: 'row', gap: 16, marginTop: -6 },
+  flujoItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  flujoTexto: { fontSize: 13, fontWeight: '700' },
+  comparacion: { fontSize: 11, fontWeight: '600', marginTop: 6 },
   balanceFila: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   saldoLabel: { fontSize: 12, fontWeight: '500', letterSpacing: 0.4 },
   chipMes: {
@@ -515,8 +487,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, flexShrink: 1,
   },
   chipTexto: { fontSize: 10, fontWeight: '600' },
-  saldo: { fontSize: 34, fontWeight: '800', letterSpacing: -1, marginTop: 2, marginBottom: 14 },
-  saldoDecimales: { fontSize: 20, fontWeight: '700', letterSpacing: 0 },
+  saldo: { fontSize: 42, fontWeight: '800', letterSpacing: -1.5, marginTop: 2, marginBottom: 10 },
+  saldoDecimales: { fontSize: 22, fontWeight: '700', letterSpacing: 0 },
   stats: { flexDirection: 'row', gap: 8 },
   statCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 14 },
   statIcono: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
@@ -533,7 +505,7 @@ const styles = StyleSheet.create({
   proxVerTodo: { fontSize: 12, fontWeight: '600' },
   proxCard: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    padding: 12, borderRadius: 12, borderWidth: 1, marginBottom: 8,
+    padding: 12, borderRadius: 20, borderWidth: 0, marginBottom: 8,
   },
   proxFechaBox: { width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   proxDia: { fontSize: 16, fontWeight: '800', lineHeight: 18 },
@@ -546,7 +518,7 @@ const styles = StyleSheet.create({
 
   hoyCard: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    borderRadius: 14, borderWidth: 1, padding: 12,
+    borderRadius: 20, borderWidth: 0, padding: 12,
     marginHorizontal: 16, marginTop: 12,
   },
   hoyIcono: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
@@ -555,7 +527,7 @@ const styles = StyleSheet.create({
 
   buscador: {
     marginHorizontal: 16, marginTop: 12,
-    padding: 12, borderRadius: 12, borderWidth: 1, fontSize: 14,
+    padding: 12, borderRadius: 12, borderWidth: 0, fontSize: 14,
   },
   filtrosRow: { flexDirection: 'row', paddingHorizontal: 16, marginTop: 10, gap: 8 },
   filtroChip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1, marginRight: 6 },

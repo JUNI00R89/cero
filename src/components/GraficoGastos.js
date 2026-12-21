@@ -111,7 +111,7 @@ export default function GraficoGastos({ transacciones }) {
 }
 
 const styles = StyleSheet.create({
-  container: { borderRadius: 14, borderWidth: 1, padding: 12, marginHorizontal: 16, marginTop: 10 },
+  container: { borderRadius: 20, borderWidth: 0, padding: 12, marginHorizontal: 16, marginTop: 10 },
   titulo: { fontSize: 15, fontWeight: '700', marginBottom: 12 },
   donutRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   leyenda: { flex: 1, gap: 8 },
