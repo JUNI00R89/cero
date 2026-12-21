@@ -290,7 +290,7 @@ const restaurarDesdeArchivo = async () => {
             value={modo === 'dark'}
             onValueChange={toggleModo}
             trackColor={{ false: theme.border, true: theme.accent }}
-            thumbColor="#ffffff"
+            thumbColor={(modo === 'dark') ? theme.background : "#ffffff"}
           />
         </View>
       </View>
@@ -313,7 +313,7 @@ const restaurarDesdeArchivo = async () => {
             value={detectorActivo}
             onValueChange={cambiarDetectorPagos}
             trackColor={{ false: theme.border, true: theme.accent }}
-            thumbColor="#ffffff"
+            thumbColor={(detectorActivo) ? theme.background : "#ffffff"}
           />
         </View>
       </View>
@@ -333,7 +333,7 @@ const restaurarDesdeArchivo = async () => {
             value={notifPermanenteActiva}
             onValueChange={cambiarNotifPermanente}
             trackColor={{ false: theme.border, true: theme.accent }}
-            thumbColor="#ffffff"
+            thumbColor={(notifPermanenteActiva) ? theme.background : "#ffffff"}
           />
         </View>
       </View>

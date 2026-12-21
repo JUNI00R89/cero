@@ -88,7 +88,7 @@ export default function ConfigBloqueo() {
           value={activo}
           onValueChange={handleToggle}
           trackColor={{ false: theme.border, true: theme.accent }}
-          thumbColor="#ffffff"
+          thumbColor={(activo) ? theme.background : "#ffffff"}
         />
       </View>
 
