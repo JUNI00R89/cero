@@ -55,6 +55,8 @@ export const STORAGE_KEYS = {
   RECORDATORIO_GASTO_HORA:   'RECORDATORIO_GASTO_HORA_V1',
   // Resumen de la semana que llega el domingo en la tarde. Sin valor = activo.
   RESUMEN_SEMANAL_ACTIVO:    'RESUMEN_SEMANAL_ACTIVO_V1',
+  // Retos de ahorro iniciados (ver services/retos.js).
+  RETOS:                     'RETOS_V1',
   // Lista de bolsillos (sub-cuentas) dentro de la categoría "Cuenta":
   // { id, nombre, banco, saldoInicial }. El saldo que ve el usuario se
   // calcula sumando saldoInicial y las transacciones del bolsillo (ver
@@ -93,6 +95,7 @@ export const ETIQUETAS_STORAGE = {
   [STORAGE_KEYS.RECORDATORIO_GASTO_ACTIVO]: 'Recordatorio diario de gastos activo',
   [STORAGE_KEYS.RECORDATORIO_GASTO_HORA]: 'Hora del recordatorio diario de gastos',
   [STORAGE_KEYS.RESUMEN_SEMANAL_ACTIVO]: 'Resumen semanal del domingo activo',
+  [STORAGE_KEYS.RETOS]: 'Retos de ahorro',
   [STORAGE_KEYS.BOLSILLOS]: 'Bolsillos',
   [STORAGE_KEYS.FONDO_EMERGENCIA_DESCARTADO]: 'Sugerencia de fondo de emergencia descartada',
 };

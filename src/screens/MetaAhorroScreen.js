@@ -6,6 +6,7 @@ import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 import MetaAhorro from '../components/MetaAhorro';
+import RetosAhorro from '../components/RetosAhorro';
 import PressableScale from '../components/PressableScale';
 import { obtenerGastosFijos } from '../services/gastosFijos';
 import { obtenerBolsillos } from '../services/bolsillos';
@@ -75,6 +76,8 @@ export default function MetaAhorroScreen({ navigation }) {
         ]}
       >
         <MetaAhorro ref={metasRef} onCantidad={setCantidadMetas} />
+
+        <RetosAhorro />
 
         <Text style={[styles.seccion, { color: theme.textMuted }]}>Gastos fijos y bolsillos</Text>
         <View style={[styles.grupo, { backgroundColor: theme.surface, borderColor: theme.border }]}>
