@@ -71,7 +71,11 @@ export default function ResumenSemanal({ transacciones }) {
 
   const dia = seleccion ?? resumen.indiceHoy;
   const maximo = Math.max(...resumen.porDia);
-  const textoDia = dia === resumen.indiceHoy ? 'Hoy' : NOMBRES[dia];
+  // Promedio de los días que ya pasaron (de lunes a hoy).
+  const diasTranscurridos = resumen.indiceHoy + 1;
+  const promedio = resumen.gastoActual / diasTranscurridos;
+  const mostrarPromedio = diasTranscurridos > 1 && promedio > 0 && maximo > 0;
+  const altoPromedio = mostrarPromedio ? (promedio / maximo) * ALTO_BARRAS : 0;
 
   let pie;
   if (resumen.semanaRecienEmpieza) pie = 'Semana nueva: todavía no hay gastos';
@@ -102,13 +106,29 @@ export default function ResumenSemanal({ transacciones }) {
         )}
       </View>
 
-      {/* Gasto de cada día, de lunes a domingo. Toca un día para ver cuánto fue. */}
+      {/* Gasto de cada día, de lunes a domingo, con la línea del promedio diario.
+          Toca una barra para ver cuánto fue ese día. */}
       <View style={styles.barras}>
+        {mostrarPromedio && (
+          <>
+            <View pointerEvents="none" style={[styles.lineaPromedio, { bottom: altoPromedio }]}>
+              {Array.from({ length: 36 }).map((_, k) => (
+                <View key={k} style={[styles.guion, { backgroundColor: theme.textMuted }]} />
+              ))}
+            </View>
+            <Text
+              pointerEvents="none"
+              style={[styles.promedioTexto, { bottom: altoPromedio + 4, color: theme.textMuted }]}
+            >
+              prom. {formatear(Math.round(promedio))}
+            </Text>
+          </>
+        )}
         {resumen.porDia.map((valor, i) => {
-          const alto = maximo > 0 && valor > 0 ? Math.max((valor / maximo) * ALTO_BARRAS, 8) : 0;
-          const esHoy = i === resumen.indiceHoy;
-          const elegido = i === dia;
           const futuro = i > resumen.indiceHoy;
+          const elegido = i === dia;
+          const alto = maximo > 0 && valor > 0 ? Math.max((valor / maximo) * ALTO_BARRAS, 8) : 4;
+          const vacio = futuro || valor === 0;
           return (
             <Pressable
               key={i}
@@ -117,32 +137,36 @@ export default function ResumenSemanal({ transacciones }) {
               disabled={futuro}
               accessibilityLabel={`${NOMBRES[i]}: ${formatear(valor)}`}
             >
-              <View style={[styles.pista, { backgroundColor: theme.surfaceHover, opacity: futuro ? 0.5 : 1 }]}>
-                {alto > 0 && (
-                  <View style={[styles.barra, {
-                    height: alto,
-                    backgroundColor: elegido ? theme.accent : theme.textMuted,
-                    opacity: elegido ? 1 : 0.55,
-                  }]} />
-                )}
-              </View>
-              <View style={[styles.letraWrap, esHoy && { backgroundColor: theme.surfaceHover }]}>
-                <Text style={[styles.letra, {
-                  color: elegido ? theme.textPrimary : theme.textMuted,
-                  fontWeight: elegido ? '800' : '600',
-                }]}>
-                  {LETRAS[i]}
+              {elegido && valor > 0 && (
+                <Text numberOfLines={1} style={[styles.valor, { color: theme.textPrimary }]}>
+                  {formatear(valor)}
                 </Text>
-              </View>
+              )}
+              <View style={[styles.barra, {
+                height: alto,
+                borderRadius: vacio ? 2 : 6,
+                backgroundColor: elegido && !vacio ? theme.accent : vacio ? theme.surfaceHover : theme.textMuted,
+                opacity: elegido || vacio ? 1 : 0.45,
+              }]} />
             </Pressable>
           );
         })}
       </View>
+      <View style={styles.letras}>
+        {LETRAS.map((letra, i) => (
+          <Text
+            key={i}
+            style={[styles.letra, {
+              color: i === dia ? theme.textPrimary : theme.textMuted,
+              fontWeight: i === dia ? '800' : '600',
+            }]}
+          >
+            {letra}
+          </Text>
+        ))}
+      </View>
 
       <View style={[styles.pie, { borderTopColor: theme.border }]}>
-        <Text style={[styles.pieDia, { color: theme.textSecondary }]}>
-          {textoDia} · <Text style={{ color: theme.textPrimary, fontWeight: '700' }}>{formatear(resumen.porDia[dia])}</Text>
-        </Text>
         <Text style={[styles.pieTexto, { color: theme.textMuted }]} numberOfLines={2}>{pie}</Text>
       </View>
     </View>
@@ -151,18 +175,20 @@ export default function ResumenSemanal({ transacciones }) {
 
 const styles = StyleSheet.create({
   container: { borderRadius: 22, padding: 18, marginHorizontal: 16, marginTop: 12 },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 16 },
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 14 },
   titulo: { fontSize: 12, fontWeight: '600' },
   monto: { fontSize: 26, fontWeight: '800', marginTop: 2, letterSpacing: -0.5 },
   pastilla: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingVertical: 5, paddingHorizontal: 9, borderRadius: 999 },
   pastillaTexto: { fontSize: 12, fontWeight: '700' },
-  barras: { flexDirection: 'row', alignItems: 'flex-end', height: ALTO_BARRAS + 30 },
-  columna: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 8 },
-  pista: { width: 14, height: ALTO_BARRAS, borderRadius: 7, justifyContent: 'flex-end', overflow: 'hidden' },
-  barra: { width: '100%', borderRadius: 7 },
-  letraWrap: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  letra: { fontSize: 11 },
-  pie: { marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, gap: 3 },
-  pieDia: { fontSize: 13 },
+  barras: { flexDirection: 'row', alignItems: 'stretch', height: ALTO_BARRAS + 20, gap: 8 },
+  columna: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
+  barra: { width: '78%', maxWidth: 26 },
+  valor: { fontSize: 10, fontWeight: '700', marginBottom: 4, width: 90, textAlign: 'center' },
+  lineaPromedio: { position: 'absolute', left: 0, right: 0, height: 1, flexDirection: 'row', justifyContent: 'space-between', opacity: 0.6 },
+  guion: { width: 4, height: 1 },
+  promedioTexto: { position: 'absolute', right: 0, fontSize: 9 },
+  letras: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  letra: { flex: 1, textAlign: 'center', fontSize: 11 },
+  pie: { marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   pieTexto: { fontSize: 12, lineHeight: 17 },
 });
