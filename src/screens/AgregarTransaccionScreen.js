@@ -235,6 +235,8 @@ export default function AgregarTransaccionScreen({ navigation, route }) {
           <TextInput
             style={[styles.montoInput, { color: theme.textPrimary }]}
             keyboardType="numeric"
+            // Desde el "+" del widget se abre con el teclado listo para el monto.
+            autoFocus={!!route?.params?.rapido && !route?.params?.transaccion}
             value={monto}
             onChangeText={setMonto}
             placeholder="0"

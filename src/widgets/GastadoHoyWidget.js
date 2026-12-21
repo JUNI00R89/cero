@@ -55,7 +55,7 @@ export function GastadoHoyWidget({
           justifyContent: 'space-between',
         }}
         clickAction="OPEN_APP"
-        clickActionData={{ uri: 'wallet://inicio' }}
+        clickActionData={{ uri: 'cero://inicio' }}
       >
         {/* Izquierda: ícono + día + gasto de hoy (sin cambios de alcance) */}
         <FlexWidget style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6 }}>
@@ -125,7 +125,7 @@ export function GastadoHoyWidget({
             marginRight: 4,
           }}
           clickAction="OPEN_APP"
-          clickActionData={{ uri: 'wallet://agregar' }}
+          clickActionData={{ uri: 'cero://agregar?rapido=1' }}
         >
           <TextWidget text="+" style={{ fontSize: 22, color: textoSobreAcento, fontWeight: 'bold' }} />
         </FlexWidget>

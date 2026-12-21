@@ -82,7 +82,9 @@ function HomeTabs() {
 }
 
 const linking = {
-  prefixes: ['wallet://'],
+  // 'cero://' es el esquema registrado en Android (app.json); 'wallet://' se
+  // mantiene para widgets ya colocados con la versión anterior.
+  prefixes: ['cero://', 'wallet://'],
   config: {
     screens: {
       HomeTabs: 'inicio',

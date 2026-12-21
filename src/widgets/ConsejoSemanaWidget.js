@@ -94,7 +94,7 @@ export function ConsejoSemanaWidget({ consejo, colorAcento = '#e8b04b', ancho = 
         alignItems: 'center',
       }}
       clickAction="OPEN_APP"
-      clickActionData={{ uri: 'wallet://inicio' }}
+      clickActionData={{ uri: 'cero://inicio' }}
     >
       {d.conEncabezado ? (
         <FlexWidget style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
