@@ -57,6 +57,8 @@ export const STORAGE_KEYS = {
   RESUMEN_SEMANAL_ACTIVO:    'RESUMEN_SEMANAL_ACTIVO_V1',
   AVISOS_PRESUPUESTO_ACTIVO: 'AVISOS_PRESUPUESTO_ACTIVO_V1',
   AVISOS_PRESUPUESTO_ESTADO: 'AVISOS_PRESUPUESTO_ESTADO_V1',
+  CONSEJOS_HOJA:             'CONSEJOS_HOJA_V1',
+  CONSEJOS_VISTOS:           'CONSEJOS_VISTOS_V1',
   // Retos de ahorro iniciados (ver services/retos.js).
   RETOS:                     'RETOS_V1',
   // Lista de bolsillos (sub-cuentas) dentro de la categoría "Cuenta":
@@ -99,6 +101,8 @@ export const ETIQUETAS_STORAGE = {
   [STORAGE_KEYS.RESUMEN_SEMANAL_ACTIVO]: 'Resumen semanal del domingo activo',
   [STORAGE_KEYS.AVISOS_PRESUPUESTO_ACTIVO]: 'Avisos de presupuesto activos',
   [STORAGE_KEYS.AVISOS_PRESUPUESTO_ESTADO]: 'Avisos de presupuesto enviados este mes',
+  [STORAGE_KEYS.CONSEJOS_HOJA]: 'Consejos de la semana (copia de la hoja)',
+  [STORAGE_KEYS.CONSEJOS_VISTOS]: 'Consejos de la semana ya vistos',
   [STORAGE_KEYS.RETOS]: 'Retos de ahorro',
   [STORAGE_KEYS.BOLSILLOS]: 'Bolsillos',
   [STORAGE_KEYS.FONDO_EMERGENCIA_DESCARTADO]: 'Sugerencia de fondo de emergencia descartada',

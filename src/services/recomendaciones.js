@@ -16,6 +16,7 @@ import { obtenerMetas } from './metas';
 import { calcularAporteRecomendado } from './metasCalculo';
 import { formatearFechaLocal, fechaLocalConOffset } from '../utils/fechas';
 import { formatearDinero } from '../utils/moneda';
+import { CONSEJOS_BASE, obtenerConsejoGeneral } from './consejosRemotos';
 
 const USUARIO_ID = 1;
 
@@ -113,14 +114,6 @@ function gastoPorCategoria(transacciones, desde, hasta) {
   return totales;
 }
 
-const CONSEJOS_GENERALES = [
-  { titulo: 'Págate a ti primero', texto: 'Apenas recibas tu ingreso, aparta lo de tus metas antes de empezar a gastar. Lo que no ves, no lo gastas.' },
-  { titulo: 'La regla de las 24 horas', texto: 'Si una compra no estaba planeada, espera un día antes de hacerla. Muchas ganas de comprar se pasan solas.' },
-  { titulo: 'Revisa tus suscripciones', texto: 'Mira tus cobros mensuales y cancela las suscripciones que ya no usas. Son gastos pequeños que se repiten cada mes.' },
-  { titulo: 'Anota todo, aunque sea poco', texto: 'Los gastos pequeños son los que más se escapan. Registrarlos todos te muestra a dónde se va tu plata de verdad.' },
-  { titulo: 'Ponle nombre a tu ahorro', texto: 'Es más fácil ahorrar para "Viaje a Cartagena" que "para ahorrar". Crea una meta con nombre y fecha.' },
-  { titulo: 'Deudas: primero la más cara', texto: 'Si tienes varias deudas, paga el mínimo en todas y lo que sobre ponlo en la que cobra más interés.' },
-];
 
 function semanaDelAno(hoy) {
   const inicio = new Date(hoy.getFullYear(), 0, 1);
@@ -129,7 +122,9 @@ function semanaDelAno(hoy) {
 
 // Función pura: arma la lista de consejos ordenada de más a menos
 // importante. Siempre devuelve al menos uno (un consejo general).
-export function generarConsejos({ transacciones, metas = [], sugerenciaFondo = null, hoy = new Date() }) {
+// `general` es el consejo general de la semana (viene de la hoja de Google
+// Sheets, ver consejosRemotos.js); sin él se rota la lista base.
+export function generarConsejos({ transacciones, metas = [], sugerenciaFondo = null, general = null, hoy = new Date() }) {
   const consejos = [];
 
   // Semana actual = últimos 7 días (hoy incluido). Se compara con el
@@ -213,17 +208,18 @@ export function generarConsejos({ transacciones, metas = [], sugerenciaFondo = n
   }
 
   // 5. Consejo general, distinto cada semana. Siempre está, al final.
-  const general = CONSEJOS_GENERALES[semanaDelAno(hoy) % CONSEJOS_GENERALES.length];
-  consejos.push({ id: 'general', tono: 'info', icono: 'book-open', ...general });
+  const consejoGeneral = general ?? CONSEJOS_BASE[semanaDelAno(hoy) % CONSEJOS_BASE.length];
+  consejos.push({ id: 'general', tono: 'info', icono: 'book-open', titulo: consejoGeneral.titulo, texto: consejoGeneral.texto });
 
   return consejos;
 }
 
 export async function obtenerConsejos(transaccionesYaCargadas) {
   const transacciones = transaccionesYaCargadas ?? (await listar(USUARIO_ID)).data;
-  const [metas, sugerenciaFondo] = await Promise.all([
+  const [metas, sugerenciaFondo, general] = await Promise.all([
     obtenerMetas(),
     sugerirFondoEmergencia(transacciones),
+    obtenerConsejoGeneral().catch(() => null),
   ]);
-  return generarConsejos({ transacciones, metas, sugerenciaFondo });
+  return generarConsejos({ transacciones, metas, sugerenciaFondo, general });
 }
