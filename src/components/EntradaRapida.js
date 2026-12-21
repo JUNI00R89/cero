@@ -9,6 +9,7 @@ import { crear } from '../services/offlineTransacciones';
 import { fechaLocalHoy, horaLocalAhora } from '../utils/fechas';
 import { sincronizarRecordatorioGasto } from '../services/notificaciones';
 import { revisarPresupuestos } from '../services/avisosPresupuesto';
+import { leerNumero } from '../utils/moneda';
 
 const USUARIO_ID = 1;
 
@@ -38,20 +39,29 @@ function detectarTipo(texto) {
   return 'GASTO';
 }
 
-// Parsea "2000 taxi", "taxi 2000", "20k taxi", "20.000 almuerzo"
-function parsearEntrada(texto) {
-  const limpio = texto.trim().replace(/\./g, '').replace(/,/g, '.');
-  const partes = limpio.split(/\s+/);
+// Lee un monto de una palabra: "2000", "1.500", "20k", "2,5k", "1m",
+// "15mil". Devuelve null si la palabra no es un monto.
+export function leerMontoPalabra(palabra) {
+  const m = /^\$?(\d[\d.,]*)(k|mil|m)?$/i.exec(palabra);
+  if (!m) return null;
+  const n = leerNumero(m[1]);
+  if (!Number.isFinite(n)) return null;
+  const sufijo = (m[2] || '').toLowerCase();
+  const factor = sufijo === 'k' || sufijo === 'mil' ? 1000 : sufijo === 'm' ? 1000000 : 1;
+  return Math.round(n * factor * 100) / 100;
+}
+
+// Parsea "2000 taxi", "taxi 2000", "20k taxi", "20.000 almuerzo", "1.500 pan"
+export function parsearEntrada(texto) {
+  const partes = texto.trim().split(/\s+/);
   if (partes.length < 2) return null;
 
   let monto = null;
   let descPartes = [];
 
   for (let i = 0; i < partes.length; i++) {
-    // Acepta "20k" como 20000, "20m" como 20000000
-    const normalized = partes[i].replace(/k$/i, '000').replace(/m$/i, '000000');
-    const num = parseFloat(normalized);
-    if (!isNaN(num) && monto === null) {
+    const num = monto === null ? leerMontoPalabra(partes[i]) : null;
+    if (num !== null) {
       monto = num;
     } else {
       descPartes.push(partes[i]);
