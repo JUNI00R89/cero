@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, StyleSheet, Pressable, Animated, Easing } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { coloresFlujo } from '../constants/coloresCategoria';
@@ -14,6 +14,60 @@ function inicioSemana(fecha) {
 const LETRAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const NOMBRES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 const ALTO_BARRAS = 72;
+
+// Barra de un día: al elegirla cambia de tono suavemente y su monto aparece
+// con un fundido; al cambiar los datos crece o baja hasta su nueva altura.
+function BarraDia({ alto, elegido, vacio, valor, theme, formatear }) {
+  const tono = useRef(new Animated.Value(elegido ? 1 : 0)).current;
+  const altura = useRef(new Animated.Value(4)).current;
+
+  useEffect(() => {
+    Animated.timing(tono, {
+      toValue: elegido ? 1 : 0,
+      duration: 260,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [elegido, tono]);
+
+  useEffect(() => {
+    Animated.timing(altura, {
+      toValue: alto,
+      duration: 450,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [alto, altura]);
+
+  const colorBase = vacio ? theme.surfaceHover : theme.textMuted;
+  const backgroundColor = vacio
+    ? theme.surfaceHover
+    : tono.interpolate({ inputRange: [0, 1], outputRange: [colorBase, theme.accent] });
+  const opacity = vacio ? 1 : tono.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] });
+
+  return (
+    <>
+      {valor > 0 && (
+        <Animated.Text
+          numberOfLines={1}
+          style={[styles.valor, {
+            color: theme.textPrimary,
+            opacity: tono,
+            transform: [{ translateY: tono.interpolate({ inputRange: [0, 1], outputRange: [4, 0] }) }],
+          }]}
+        >
+          {formatear(valor)}
+        </Animated.Text>
+      )}
+      <Animated.View style={[styles.barra, {
+        height: altura,
+        borderRadius: vacio ? 2 : 6,
+        backgroundColor,
+        opacity,
+      }]} />
+    </>
+  );
+}
 
 export default function ResumenSemanal({ transacciones }) {
   const { theme, modo, formatear } = useTheme();
@@ -137,17 +191,14 @@ export default function ResumenSemanal({ transacciones }) {
               disabled={futuro}
               accessibilityLabel={`${NOMBRES[i]}: ${formatear(valor)}`}
             >
-              {elegido && valor > 0 && (
-                <Text numberOfLines={1} style={[styles.valor, { color: theme.textPrimary }]}>
-                  {formatear(valor)}
-                </Text>
-              )}
-              <View style={[styles.barra, {
-                height: alto,
-                borderRadius: vacio ? 2 : 6,
-                backgroundColor: elegido && !vacio ? theme.accent : vacio ? theme.surfaceHover : theme.textMuted,
-                opacity: elegido || vacio ? 1 : 0.45,
-              }]} />
+              <BarraDia
+                alto={alto}
+                elegido={elegido && !vacio}
+                vacio={vacio}
+                valor={valor}
+                theme={theme}
+                formatear={formatear}
+              />
             </Pressable>
           );
         })}
