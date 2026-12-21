@@ -4,7 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import {
-  TIPOS_RETO, obtenerRetos, iniciarReto, cerrarReto, marcarSemanaAhorrada,
+  TIPOS_RETO, obtenerRetos, iniciarReto, cerrarReto, marcarSemanaAhorrada, BASE_52_SEMANAS,
 } from '../services/retos';
 
 // Sección "Retos de ahorro" de la pestaña Metas: los retos en curso con su
@@ -66,6 +66,11 @@ export default function RetosAhorro() {
     cargar();
   };
 
+  // La descripción del reto de 52 semanas lleva montos: se arma en la moneda elegida.
+  const descripcion = (t) => (t.tipo === '52_semanas'
+    ? `Cada semana ahorras un poco más: ${formatear(BASE_52_SEMANAS)}, ${formatear(BASE_52_SEMANAS * 2)}, ${formatear(BASE_52_SEMANAS * 3)}… y al final del año suma ${formatear(BASE_52_SEMANAS * 1378)}.`
+    : t.desc);
+
   const disponibles = TIPOS_RETO.filter((t) => !retos.some((r) => r.tipo === t.tipo));
 
   return (
@@ -122,7 +127,7 @@ export default function RetosAhorro() {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.titulo, { color: theme.textPrimary }]}>{t.titulo}</Text>
-                <Text style={[styles.detalle, { color: theme.textMuted }]}>{t.desc}</Text>
+                <Text style={[styles.detalle, { color: theme.textMuted }]}>{descripcion(t)}</Text>
               </View>
               <TouchableOpacity
                 style={[styles.empezar, { backgroundColor: theme.accentFade }]}
@@ -147,7 +152,7 @@ const styles = StyleSheet.create({
   filaGrupo: { paddingHorizontal: 14, paddingVertical: 12 },
   icono: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   titulo: { fontSize: 14, fontWeight: '600' },
-  detalle: { fontSize: 12, marginTop: 2 },
+  detalle: { fontSize: 12, lineHeight: 17, marginTop: 3 },
   barra: { height: 6, borderRadius: 3, overflow: 'hidden' },
   relleno: { height: 6, borderRadius: 3 },
   boton: {
