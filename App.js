@@ -87,7 +87,17 @@ const linking = {
   prefixes: ['cero://', 'wallet://'],
   config: {
     screens: {
-      HomeTabs: 'inicio',
+      // Cada pestaña tiene su enlace: cero://inicio, cero://calendario…
+      HomeTabs: {
+        screens: {
+          Inicio: 'inicio',
+          Calendario: 'calendario',
+          Metas: 'metas',
+          Configuracion: 'ajustes',
+        },
+      },
+      Seccion: 'seccion/:seccion',
+      Bolsillos: 'bolsillos',
       AgregarTransaccion: 'agregar',
       TodasTransacciones: 'transacciones',
       Conversor: 'conversor',

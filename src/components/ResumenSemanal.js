@@ -31,6 +31,9 @@ export default function ResumenSemanal({ transacciones }) {
 
     let gastoActual = 0;
     let gastoAnterior = 0;
+    let gastoSemanaPasada = 0; // semana pasada completa, solo para el mensaje
+    const finSemanaPasada = new Date(inicioActual);
+    finSemanaPasada.setDate(finSemanaPasada.getDate() - 1);
     const porDia = [0, 0, 0, 0, 0, 0, 0]; // lunes a domingo de esta semana
 
     transacciones.forEach((t) => {
@@ -41,7 +44,10 @@ export default function ResumenSemanal({ transacciones }) {
         const indice = Math.round((f - inicioActual) / 86400000);
         if (indice >= 0 && indice < 7) porDia[indice] += Number(t.monto);
       }
-      else if (f >= inicioAnterior && f <= finAnterior) gastoAnterior += Number(t.monto);
+      else if (f >= inicioAnterior && f <= finSemanaPasada) {
+        gastoSemanaPasada += Number(t.monto);
+        if (f <= finAnterior) gastoAnterior += Number(t.monto);
+      }
     });
 
     let variacionPct = null;
@@ -50,7 +56,7 @@ export default function ResumenSemanal({ transacciones }) {
     if (gastoAnterior > 0 && !semanaRecienEmpieza) {
       variacionPct = Math.round(((gastoActual - gastoAnterior) / gastoAnterior) * 100);
     }
-    return { gastoActual, gastoAnterior, variacionPct, porDia, indiceHoy, semanaRecienEmpieza };
+    return { gastoActual, gastoAnterior, gastoSemanaPasada, variacionPct, porDia, indiceHoy, semanaRecienEmpieza };
   }, [transacciones]);
 
   const bajo = resumen.variacionPct !== null && resumen.variacionPct < 0;
@@ -105,7 +111,9 @@ export default function ResumenSemanal({ transacciones }) {
         <Text style={[styles.variacionTexto, { color: theme.textMuted }]}>
           {resumen.semanaRecienEmpieza
             ? 'Semana nueva: todavía no hay gastos'
-            : 'Sin datos de la semana pasada para comparar'}
+            : resumen.gastoSemanaPasada > 0
+              ? `La semana pasada a esta altura ibas en ${formatear(0)}`
+              : 'Sin datos de la semana pasada para comparar'}
         </Text>
       )}
     </View>
@@ -122,5 +130,5 @@ const styles = StyleSheet.create({
   barra: { width: '100%', borderRadius: 5 },
   letra: { fontSize: 10, fontWeight: '600' },
   variacionRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  variacionTexto: { fontSize: 12 },
+  variacionTexto: { fontSize: 12, lineHeight: 17 },
 });

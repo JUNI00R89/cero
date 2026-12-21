@@ -7,6 +7,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
+import EncabezadoPantalla from '../components/EncabezadoPantalla';
 import { obtenerDeudas, guardarDeuda, eliminarDeuda, montoRestante } from '../services/deudas';
 import { obtenerDatosPago } from '../services/datosPago';
 import DeudaDetalleModal from '../components/DeudaDetalleModal';
@@ -166,17 +167,7 @@ export default function DeudasScreen({ navigation }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <View style={[styles.header, { paddingTop: insets.top + 10, borderColor: theme.border }]}>
-        <TouchableOpacity
-          style={[styles.backBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
-          onPress={() => navigation.goBack()}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Feather name="arrow-left" size={20} color={theme.textPrimary} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitulo, { color: theme.textPrimary }]}>Préstamos</Text>
-        <View style={styles.backBtn} />
-      </View>
+      <EncabezadoPantalla titulo="Préstamos" subtitulo="Lo que te deben y lo que debes" onVolver={() => navigation.goBack()} />
 
       <View style={styles.resumenRow}>
         <View style={[styles.resumenCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>

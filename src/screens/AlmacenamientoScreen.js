@@ -4,6 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
+import EncabezadoPantalla from '../components/EncabezadoPantalla';
 import { obtenerResumenAlmacenamiento } from '../services/almacenamiento';
 
 function formatoTamano(bytes) {
@@ -24,7 +25,7 @@ const ICONOS = {
   ALERTAS_PRESUPUESTO_GRUPO: 'bell',
 };
 
-export default function AlmacenamientoScreen() {
+export default function AlmacenamientoScreen({ navigation }) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const [resumen, setResumen] = useState(null);
@@ -41,9 +42,11 @@ export default function AlmacenamientoScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <View style={[styles.header, { paddingTop: insets.top + 10, borderColor: theme.border }]}>
-        <Text style={[styles.headerTitulo, { color: theme.textPrimary }]}>Uso de almacenamiento</Text>
-      </View>
+      <EncabezadoPantalla
+        titulo="Almacenamiento"
+        subtitulo="Lo que Cero guarda en tu celular"
+        onVolver={navigation?.canGoBack() ? () => navigation.goBack() : undefined}
+      />
 
       {cargando ? (
         <View style={styles.cargandoWrap}>

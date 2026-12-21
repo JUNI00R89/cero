@@ -9,6 +9,8 @@ import { Feather } from '@expo/vector-icons';
 import { crear, actualizar } from '../services/offlineTransacciones';
 import { obtenerCategorias } from '../services/categorias';
 import { useTheme } from '../context/ThemeContext';
+import EncabezadoPantalla from '../components/EncabezadoPantalla';
+import { estiloCategoria, coloresFlujo } from '../constants/coloresCategoria';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 import SelectorRecibo from '../components/SelectorRecibo';
 import ModalNuevaCategoria from '../components/ModalNuevaCategoria';
@@ -60,7 +62,8 @@ export default function AgregarTransaccionScreen({ navigation, route }) {
   // nunca se guarda solo, llega aquí para que el usuario confirme o edite
   // antes de tocar "Guardar", igual que cualquier otra transacción nueva.
   const pagoPrellenado = route?.params?.prellenado || null;
-  const { theme, formatear, aCOP, montoParaEditar, simboloMoneda } = useTheme();
+  const { theme, modo, formatear, aCOP, montoParaEditar, simboloMoneda } = useTheme();
+  const flujo = coloresFlujo(modo);
   const { esTablet } = useResponsiveLayout();
   const insets = useSafeAreaInsets();
 
@@ -179,19 +182,11 @@ export default function AgregarTransaccionScreen({ navigation, route }) {
       style={{ flex: 1, backgroundColor: theme.background }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={[styles.header, { paddingTop: insets.top + 10, borderColor: theme.border }]}>
-        <TouchableOpacity
-          style={[styles.backBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
-          onPress={() => navigation.goBack()}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Feather name="arrow-left" size={20} color={theme.textPrimary} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitulo, { color: theme.textPrimary }]}>
-          {transaccionEditar ? 'Editar transacción' : pagoPrellenado ? 'Confirmar pago detectado' : 'Nueva transacción'}
-        </Text>
-        <View style={styles.backBtn} />
-      </View>
+      <EncabezadoPantalla
+        titulo={transaccionEditar ? 'Editar movimiento' : pagoPrellenado ? 'Confirmar pago' : esGasto ? 'Nuevo gasto' : 'Nuevo ingreso'}
+        subtitulo={pagoPrellenado ? 'Detectado en una notificación' : transaccionEditar ? 'Cambia lo que necesites' : 'Registra un movimiento'}
+        onVolver={() => navigation.goBack()}
+      />
 
       <ScrollView
         contentContainerStyle={[
@@ -229,7 +224,7 @@ export default function AgregarTransaccionScreen({ navigation, route }) {
         </View>
 
         <View style={[styles.montoCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <Text style={[styles.montoPrefix, { color: theme.textPrimary }]}>
+          <Text style={[styles.montoPrefix, { color: esGasto ? flujo.gasto : flujo.ingreso }]}>
             {esGasto ? '−' : '+'}{simboloMoneda}
           </Text>
           <TextInput
@@ -284,20 +279,21 @@ export default function AgregarTransaccionScreen({ navigation, route }) {
           <View style={styles.catGrid}>
             {categorias.map((cat) => {
               const activo = categoriaId === cat.id;
+              // Cada categoría con su color, igual que en la lista de movimientos.
+              const { color, fondo } = estiloCategoria(cat.nombre);
               return (
                 <TouchableOpacity
                   key={cat.id}
                   style={[
                     styles.catChip,
-                    { backgroundColor: theme.surface, borderColor: theme.border },
-                    activo && { backgroundColor: theme.accentFade, borderColor: theme.accent },
+                    { backgroundColor: activo ? fondo : theme.surface },
                   ]}
                   onPress={() => setCategoriaId(cat.id)}
                   activeOpacity={0.8}
                 >
-                  <Feather name={cat.icono} size={15} color={activo ? theme.accent : theme.textSecondary} />
+                  <Feather name={cat.icono} size={15} color={color} />
                   <Text style={[styles.catLabel, {
-                    color: activo ? theme.accent : theme.textSecondary,
+                    color: activo ? color : theme.textSecondary,
                     fontWeight: activo ? '700' : '400',
                   }]}>
                     {cat.nombre}
@@ -327,8 +323,7 @@ export default function AgregarTransaccionScreen({ navigation, route }) {
                   key={c.key}
                   style={[
                     styles.catChip,
-                    { backgroundColor: theme.surface, borderColor: theme.border },
-                    activo && { backgroundColor: theme.accentFade, borderColor: theme.accent },
+                    { backgroundColor: activo ? theme.accentFade : theme.surface },
                   ]}
                   onPress={() => setCuenta(c.key)}
                   activeOpacity={0.8}
@@ -416,17 +411,17 @@ const styles = StyleSheet.create({
   headerTitulo: { fontSize: 16, fontWeight: '700' },
   scroll: { padding: 20, gap: 20, paddingBottom: 40 },
   tipoRow: {
-    flexDirection: 'row', borderRadius: 16, borderWidth: 1,
+    flexDirection: 'row', borderRadius: 18, borderWidth: 0,
     overflow: 'hidden', gap: 2, padding: 4,
   },
   tipoBtn: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    paddingVertical: 12, gap: 8, borderRadius: 12, borderWidth: 1.5,
+    paddingVertical: 12, gap: 8, borderRadius: 14, borderWidth: 0,
   },
   tipoLabel: { fontSize: 15, fontWeight: '600' },
   montoCard: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    borderRadius: 16, borderWidth: 1, paddingVertical: 20, paddingHorizontal: 24, gap: 4,
+    borderRadius: 22, borderWidth: 0, paddingVertical: 22, paddingHorizontal: 24, gap: 4,
   },
   montoPrefix: { fontSize: 36, fontWeight: '700', lineHeight: 48 },
   montoInput:  { fontSize: 48, fontWeight: '800', minWidth: 80, letterSpacing: -1 },
@@ -436,14 +431,14 @@ const styles = StyleSheet.create({
   },
   impactoTexto: { flex: 1, fontSize: 12, lineHeight: 17 },
   section: { gap: 10 },
-  label: { fontSize: 12, fontWeight: '600', letterSpacing: 0.8, textTransform: 'uppercase' },
-  input: { borderWidth: 1, borderRadius: 14, padding: 14, fontSize: 15, letterSpacing: 0.2 },
+  label: { fontSize: 12, fontWeight: '700', marginLeft: 4 },
+  input: { borderWidth: 0, borderRadius: 16, padding: 14, fontSize: 15, letterSpacing: 0.2 },
   catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   catChip: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingVertical: 9, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1.5,
+    paddingVertical: 9, paddingHorizontal: 14, borderRadius: 999,
   },
-  catChipNueva: { borderStyle: 'dashed' },
+  catChipNueva: { borderStyle: 'dashed', borderWidth: 1.5 },
   catLabel: { fontSize: 13 },
   guardarBtn: {
     padding: 17, borderRadius: 16, alignItems: 'center', marginTop: 8,

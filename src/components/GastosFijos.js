@@ -148,11 +148,17 @@ export default function GastosFijos() {
     <View style={[styles.container, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       <View style={styles.header}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Feather name="repeat" size={16} color={theme.textPrimary} />
-          <Text style={[styles.titulo, { color: theme.textPrimary }]}>Gastos fijos</Text>
+          <Feather name="repeat" size={16} color={theme.textSecondary} />
+          <Text style={[styles.titulo, { color: theme.textSecondary }]}>Tus gastos fijos</Text>
         </View>
-        <TouchableOpacity onPress={abrirModalCrear} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <Feather name="plus" size={20} color={theme.accent} />
+        {/* El título grande ya está en el encabezado de la pantalla. */}
+        <TouchableOpacity
+          onPress={abrirModalCrear}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: theme.accentFade, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999 }}
+        >
+          <Feather name="plus" size={14} color={theme.accent} />
+          <Text style={{ color: theme.accent, fontSize: 12, fontWeight: '700' }}>Nuevo</Text>
         </TouchableOpacity>
       </View>
 
