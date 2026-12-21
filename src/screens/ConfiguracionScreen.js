@@ -609,7 +609,7 @@ const restaurarDesdeArchivo = async () => {
         <View style={[styles.preview, { backgroundColor: theme.background, borderColor: theme.border }]}>
           <View style={styles.previewRow}>
             <Text style={[styles.previewLabel, { color: theme.textSecondary }]}>Balance total</Text>
-            <Text style={[styles.previewValue, { color: theme.accent }]}>+$2,400.00</Text>
+            <Text style={[styles.previewValue, { color: theme.accent }]}>+{formatear(2400000)}</Text>
           </View>
           <View style={[styles.previewBar, { backgroundColor: theme.border }]}>
             <View style={[styles.previewFill, { backgroundColor: theme.accent, width: '68%' }]} />
