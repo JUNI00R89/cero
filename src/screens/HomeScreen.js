@@ -263,7 +263,8 @@ export default function HomeScreen({ navigation }) {
           renderTexto={(texto) => {
             const [entero, decimales] = partirDecimales(texto);
             return (
-              <Text style={[styles.saldo, { color: theme.accent }]} numberOfLines={1} adjustsFontSizeToFit>
+              // En rojo si el balance es negativo; en el color de acento si no.
+              <Text style={[styles.saldo, { color: total < 0 ? flujo.gasto : theme.accent }]} numberOfLines={1} adjustsFontSizeToFit>
                 {entero}
                 <Text style={[styles.saldoDecimales, { color: theme.textSecondary }]}>{decimales}</Text>
               </Text>
