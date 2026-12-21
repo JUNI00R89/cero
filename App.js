@@ -15,6 +15,7 @@ import TodasTransaccionesScreen from './src/screens/TodasTransaccionesScreen';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { tieneBloqueoActivo } from './src/services/bloqueo';
 import { pedirPermisoNotificaciones, actualizarNotificacionPermanente, estaActivaNotificacionPermanente, sincronizarRecordatorioGasto } from './src/services/notificaciones';
+import { revisarPresupuestos } from './src/services/avisosPresupuesto';
 import { calcularDatosWidget } from './src/utils/widgetData';
 import { registrarGastosFijosAutomaticos } from './src/services/gastosFijos';
 import { STORAGE_KEYS } from './src/constants/storageKeys';
@@ -252,6 +253,8 @@ function AppConBloqueo() {
       await registrarGastosFijosAutomaticos().catch(() => {});
       // Reprograma el recordatorio diario de gastos de los próximos días.
       await sincronizarRecordatorioGasto();
+      // Por si un gasto fijo automático hizo pasar algún presupuesto.
+      await revisarPresupuestos();
     })();
   }, []);
 

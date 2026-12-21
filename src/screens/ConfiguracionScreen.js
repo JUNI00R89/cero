@@ -10,7 +10,8 @@ import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 import { exportarTransaccionesCSV } from '../utils/exportar';
 import { listar } from '../services/offlineTransacciones';
 import { exportarTransaccionesPDF } from '../utils/exportarPdf';
-import { obtenerPresupuestos, guardarPresupuesto } from '../services/presupuestos';
+import { obtenerPresupuestos, guardarPresupuesto, eliminarPresupuesto } from '../services/presupuestos';
+import { estanActivosAvisosPresupuesto, guardarAvisosPresupuestoActivos, revisarPresupuestos } from '../services/avisosPresupuesto';
 import { restablecerDatosLocales } from '../services/restablecer';
 import ConfigBloqueo from '../components/ConfigBloqueo';
 import { MONEDAS, obtenerTasas } from '../services/tasasCambio';
@@ -66,11 +67,22 @@ export default function ConfiguracionScreen({ navigation }) {
   const [recordatorio, setRecordatorio] = useState({ activo: true, hora: HORA_RECORDATORIO_DEFECTO });
 
   const [resumenSemanal, setResumenSemanal] = useState(true);
+  const [avisosPresupuesto, setAvisosPresupuesto] = useState(true);
 
   useEffect(() => {
     obtenerConfigRecordatorioGasto().then(setRecordatorio);
     estaActivoResumenSemanal().then(setResumenSemanal);
+    estanActivosAvisosPresupuesto().then(setAvisosPresupuesto);
   }, []);
+
+  const cambiarAvisosPresupuesto = async (valor) => {
+    setAvisosPresupuesto(valor);
+    const ok = await guardarAvisosPresupuestoActivos(valor);
+    if (!ok) {
+      setAvisosPresupuesto(!valor);
+      Alert.alert('Permiso necesario', 'Activa las notificaciones para Cero en los ajustes del sistema.');
+    }
+  };
 
   const cambiarResumenSemanal = async (valor) => {
     setResumenSemanal(valor);
@@ -146,10 +158,18 @@ export default function ConfiguracionScreen({ navigation }) {
   };
 
   const guardarEdicion = async () => {
+    // Campo vacío o en 0: se quita el límite de esa categoría.
+    if (!valorTemp.trim() || aCOP(valorTemp) === 0) {
+      if (presupuestos[editando]) setPresupuestos(await eliminarPresupuesto(editando));
+      setEditando(null);
+      return;
+    }
     const numero = aCOP(valorTemp, { original: presupuestos[editando] });
     if (!isNaN(numero) && numero > 0) {
       const nuevos = await guardarPresupuesto(editando, numero);
       setPresupuestos(nuevos);
+      // Con el nuevo límite puede que ya estés en el 80 % o pasado.
+      revisarPresupuestos();
     }
     setEditando(null);
   };
@@ -405,6 +425,21 @@ const restaurarDesdeArchivo = async () => {
             thumbColor={(resumenSemanal) ? theme.background : "#ffffff"}
           />
         </View>
+        <View style={styles.row}>
+          <IconoAjuste nombre="pie-chart" color={'#EF9F27'} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.seccionTitulo, { color: theme.textPrimary }]}>Avisos de presupuesto</Text>
+            <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>
+              Te avisa cuando una categoría llega al 80 % de su límite del mes y cuando lo pasa.
+            </Text>
+          </View>
+          <Switch
+            value={avisosPresupuesto}
+            onValueChange={cambiarAvisosPresupuesto}
+            trackColor={{ false: theme.border, true: theme.accent }}
+            thumbColor={(avisosPresupuesto) ? theme.background : "#ffffff"}
+          />
+        </View>
       </View>
 
       {/* Notificación permanente de gastado hoy */}
@@ -479,7 +514,7 @@ const restaurarDesdeArchivo = async () => {
       <View style={[styles.seccion, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>Presupuestos</Text>
         <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>
-          Define un límite mensual por categoría
+          Define un límite mensual por categoría. Déjalo vacío para quitarlo.
         </Text>
         {CATEGORIAS_PRESUPUESTO.map((cat) => (
           <View key={cat} style={styles.presRow}>

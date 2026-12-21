@@ -1,11 +1,10 @@
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import React, { useMemo, useState, useCallback } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '../context/ThemeContext';
 import { obtenerPresupuestos } from '../services/presupuestos';
-import { notificarPresupuestoExcedido } from '../services/notificaciones';
+// Los avisos (80 % y pasado) los envía services/avisosPresupuesto al guardar.
 
 const COLOR_ALERTA = '#FF3B30';
 const COLOR_ADVERTENCIA = '#FF9500';
@@ -46,16 +45,6 @@ export default function PresupuestosResumen({ transacciones }) {
       return { categoria, gastado, limite, pct, excedido };
     });
   }, [presupuestos, transacciones]);
-
-  useEffect(() => {
-    filas.forEach(async (f) => {
-      if (!f.excedido) return;
-      const yaAvisado = await AsyncStorage.getItem(`ALERTA_PRESUPUESTO_${f.categoria}_${mesActualISO()}`);
-      if (yaAvisado) return;
-      await notificarPresupuestoExcedido(f.categoria, f.gastado, f.limite);
-      await AsyncStorage.setItem(`ALERTA_PRESUPUESTO_${f.categoria}_${mesActualISO()}`, 'true');
-    });
-  }, [filas]);
 
   if (filas.length === 0) return null;
 

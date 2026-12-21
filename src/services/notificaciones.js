@@ -57,16 +57,6 @@ export async function programarNotificacionRecordatorio(recordatorio) {
 }
 
 
-export async function notificarPresupuestoExcedido(categoria, gastado, limite) {
-  await Notifications.scheduleNotificationAsync({
-    content: {
-      title: 'Presupuesto excedido',
-      body: `Superaste el límite de ${categoria}: gastaste ${formatear(gastado)} de ${formatear(limite)}`,
-    },
-    trigger: null,
-  });
-}
-
 
 
 export async function notificarPagoDetectado(pago) {
