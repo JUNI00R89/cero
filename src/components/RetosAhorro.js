@@ -7,6 +7,9 @@ import {
   TIPOS_RETO, obtenerRetos, iniciarReto, cerrarReto, marcarSemanaAhorrada, BASE_52_SEMANAS,
 } from '../services/retos';
 
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const formatearDia = (f) => `${Number(f.slice(8, 10))} ${MESES[Number(f.slice(5, 7)) - 1]}`;
+
 // Sección "Retos de ahorro" de la pestaña Metas: los retos en curso con su
 // avance y, debajo, los que se pueden empezar.
 export default function RetosAhorro() {
@@ -99,7 +102,12 @@ export default function RetosAhorro() {
             <View style={[styles.barra, { backgroundColor: theme.surfaceHover }]}>
               <View style={[styles.relleno, { width: `${Math.round(r.progreso * 100)}%`, backgroundColor: color }]} />
             </View>
-            {r.tipo === '52_semanas' && r.estado === 'activo' && (
+            {r.tipo === '52_semanas' && r.estado === 'activo' && r.detalle.alDia && (
+              <Text style={[styles.detalle, { color: theme.textMuted, textAlign: 'center' }]}>
+                Semana {r.detalle.semanaActual} lista. La siguiente empieza el {formatearDia(r.detalle.proximaSemana)}.
+              </Text>
+            )}
+            {r.tipo === '52_semanas' && r.estado === 'activo' && !r.detalle.alDia && (
               <TouchableOpacity
                 style={[styles.boton, { backgroundColor: t.color + '26' }]}
                 onPress={() => marcarSemana(r)}

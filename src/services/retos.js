@@ -99,8 +99,11 @@ export function evaluarReto(reto, gastos, hoy) {
       const ahorrado = (BASE_52_SEMANAS * hechas * (hechas + 1)) / 2;
       const siguiente = BASE_52_SEMANAS * (hechas + 1);
       const semanaActual = Math.min(Math.floor(diasEntre(inicio, hoy) / 7) + 1, 52);
-      if (hechas >= 52) return { estado: 'logrado', progreso: 1, detalle: { hechas, ahorrado, siguiente: 0, semanaActual } };
-      return { estado: 'activo', progreso: hechas / 52, detalle: { hechas, ahorrado, siguiente, semanaActual } };
+      // Solo se puede marcar hasta la semana en curso, no adelantar semanas.
+      const alDia = hechas >= semanaActual;
+      const proximaSemana = sumarDias(inicio, semanaActual * 7);
+      if (hechas >= 52) return { estado: 'logrado', progreso: 1, detalle: { hechas, ahorrado, siguiente: 0, semanaActual, alDia: true } };
+      return { estado: 'activo', progreso: hechas / 52, detalle: { hechas, ahorrado, siguiente, semanaActual, alDia, proximaSemana } };
     }
 
     default:
@@ -165,7 +168,8 @@ export async function marcarSemanaAhorrada(id) {
   const lista = await leer();
   const reto = lista.find((r) => r.id === id);
   if (!reto) return;
-  reto.semanasHechas = Math.min((Number(reto.semanasHechas) || 0) + 1, 52);
+  const semanaActual = Math.min(Math.floor(diasEntre(reto.inicio, fechaLocalHoy()) / 7) + 1, 52);
+  reto.semanasHechas = Math.min((Number(reto.semanasHechas) || 0) + 1, semanaActual);
   await guardar(lista);
 }
 
