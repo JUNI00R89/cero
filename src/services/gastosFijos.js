@@ -9,6 +9,11 @@
 // (ver registrarGastosFijosAutomaticos) y le avisa con una notificación;
 // puede deshacerlo como cualquier otro pago.
 //
+// Ingresos fijos (sueldo, quincena, un arriendo que te pagan) se guardan en
+// la misma lista con `tipo: 'INGRESO'`. Funcionan igual: "pagado" significa
+// "recibido" y la transacción que se crea es un ingreso. Los registros sin
+// `tipo` son gastos (así quedan los que ya existían).
+//
 // La transacción que se crea usa como fecha el DÍA DE VENCIMIENTO configurado
 // (ej: "se paga el 5"), no el día en que el usuario realmente tocó el botón
 // — así los reportes mensuales quedan con fechas consistentes aunque pagues
@@ -46,6 +51,8 @@ async function leerTodos() {
   }
 }
 
+const tipoDe = (g) => (g.tipo === 'INGRESO' ? 'INGRESO' : 'GASTO');
+
 async function guardarTodos(lista) {
   await AsyncStorage.setItem(KEY, JSON.stringify(lista));
 }
@@ -54,8 +61,9 @@ async function guardarTodos(lista) {
 // atrasado, diasHastaVencimiento), y ordenados por proximidad al
 // vencimiento: primero los atrasados (más urgente), luego los que vencen
 // pronto, y al final los que ya están pagados este mes.
-export async function obtenerGastosFijos() {
-  const lista = await leerTodos();
+// `tipo`: 'GASTO' (por defecto) o 'INGRESO'.
+export async function obtenerGastosFijos(tipo = 'GASTO') {
+  const lista = (await leerTodos()).filter((g) => tipoDe(g) === tipo);
   const mes = mesActual();
   const hoyDia = diaActual();
 
@@ -72,10 +80,12 @@ export async function obtenerGastosFijos() {
   });
 }
 
-export async function crearGastoFijo({ nombre, monto, diaMes, categoriaNombre, categoriaIcono, automatico = false }) {
+export async function crearGastoFijo({ nombre, monto, diaMes, categoriaNombre, categoriaIcono, automatico = false, tipo = 'GASTO', cuenta = null }) {
   const lista = await leerTodos();
   const nuevo = {
     id: generarId('fijo-'),
+    tipo: tipo === 'INGRESO' ? 'INGRESO' : 'GASTO',
+    cuenta: cuenta || null, // ingresos: a qué cuenta llega (Cuenta, Efectivo…)
     nombre: nombre.trim(),
     monto: Number(monto) || 0,
     diaMes: Number(diaMes) || 1,
@@ -123,8 +133,11 @@ export async function registrarGastosFijosAutomaticos() {
       console.log('No se pudo registrar el gasto fijo automático:', e.message);
     }
   }
-  if (registrados.length) {
-    try { await notificarGastosFijosRegistrados(registrados); } catch {}
+  for (const tipo of ['GASTO', 'INGRESO']) {
+    const delTipo = registrados.filter((g) => tipoDe(g) === tipo);
+    if (delTipo.length) {
+      try { await notificarGastosFijosRegistrados(delTipo, tipo); } catch {}
+    }
   }
   return registrados;
 }
@@ -158,9 +171,10 @@ export async function marcarComoPagado(id, montoOverride) {
     {
       monto: montoFinal,
       descripcion: gasto.nombre,
-      tipo: 'GASTO',
+      tipo: tipoDe(gasto),
       fecha: fechaVencimiento,
       hora: horaLocalAhora(),
+      ...(tipoDe(gasto) === 'INGRESO' ? { fuente: gasto.cuenta || 'Cuenta', metodoPago: gasto.cuenta || 'Cuenta' } : {}),
     },
     { nombre: gasto.categoriaNombre, icono: gasto.categoriaIcono }
   );

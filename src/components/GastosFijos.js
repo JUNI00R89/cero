@@ -10,9 +10,45 @@ import {
   cambiarAutomatico, registrarGastosFijosAutomaticos,
 } from '../services/gastosFijos';
 
-const COLOR_ATRASADO = '#ef4444';
+const COLOR_PAGO_ATRASADO = '#ef4444';
+const COLOR_SIN_RECIBIR = '#EF9F27';
 
-export default function GastosFijos() {
+const CUENTAS_INGRESO = [
+  { key: 'Cuenta', icono: 'home' },
+  { key: 'Ahorros', icono: 'briefcase' },
+  { key: 'Efectivo', icono: 'dollar-sign' },
+  { key: 'Transferencia', icono: 'repeat' },
+];
+
+// Textos según si la lista es de gastos fijos o de ingresos fijos.
+const TEXTOS = {
+  GASTO: {
+    lista: 'Tus gastos fijos', icono: 'repeat',
+    vacio: 'Agrega arriendo, streaming, internet... cosas que pagas todos los meses.',
+    hecho: 'Pagado', alDia: 'Todos al día este mes ✓', atrasado: 'Atrasado',
+    nuevo: 'Nuevo gasto fijo', ejemplo: 'Nombre (ej: Arriendo, Netflix)',
+    autoDesc: 'El día de pago se anota como gasto sin que lo marques.',
+    marcar: (n) => `Marcar "${n}" como pagado`,
+    eliminar: 'Eliminar gasto fijo',
+  },
+  INGRESO: {
+    lista: 'Tus ingresos fijos', icono: 'trending-up',
+    vacio: 'Agrega tu sueldo, la quincena o un arriendo que te pagan: lo que te llega todos los meses.',
+    hecho: 'Recibido', alDia: 'Todo recibido este mes ✓', atrasado: 'Sin recibir',
+    nuevo: 'Nuevo ingreso fijo', ejemplo: 'Nombre (ej: Sueldo, Quincena)',
+    autoDesc: 'El día que te llega se anota como ingreso sin que lo marques.',
+    marcar: (n) => `Marcar "${n}" como recibido`,
+    eliminar: 'Eliminar ingreso fijo',
+  },
+};
+
+// `tipo`: 'GASTO' (gastos fijos) o 'INGRESO' (ingresos fijos). Misma lógica;
+// cambian los textos y, en ingresos, se elige la cuenta en vez de categoría.
+export default function GastosFijos({ tipo = 'GASTO' }) {
+  const T = TEXTOS[tipo] ?? TEXTOS.GASTO;
+  const esIngreso = tipo === 'INGRESO';
+  // Un ingreso que no ha llegado no es una alerta como un pago atrasado.
+  const COLOR_ATRASADO = esIngreso ? COLOR_SIN_RECIBIR : COLOR_PAGO_ATRASADO;
   const { theme, formatear, aCOP, montoParaEditar } = useTheme();
   const [gastos, setGastos] = useState([]);
   const [categorias, setCategorias] = useState([]);
@@ -24,6 +60,7 @@ export default function GastosFijos() {
   const [diaMes, setDiaMes] = useState('');
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState(null);
   const [automatico, setAutomatico] = useState(false);
+  const [cuenta, setCuenta] = useState('Cuenta');
 
   // Modal de confirmación de monto al marcar como pagado — el monto
   // sugerido viene precargado pero es editable (útil para servicios
@@ -34,16 +71,16 @@ export default function GastosFijos() {
 
   useFocusEffect(
     useCallback(() => {
-      obtenerGastosFijos().then(setGastos);
+      obtenerGastosFijos(tipo).then(setGastos);
       obtenerCategorias().then(setCategorias);
       // Silencioso: programa avisos de vencimiento para lo que quedó
       // pendiente sin notificación, sin bloquear la carga de la pantalla.
       asegurarNotificacionesGastosFijos();
-    }, [])
+    }, [tipo])
   );
 
   const abrirModalCrear = () => {
-    setNombre(''); setMonto(''); setDiaMes(''); setCategoriaSeleccionada(null); setAutomatico(false);
+    setNombre(''); setMonto(''); setDiaMes(''); setCategoriaSeleccionada(null); setAutomatico(false); setCuenta('Cuenta');
     setModalCrear(true);
   };
 
@@ -66,12 +103,14 @@ export default function GastosFijos() {
       nombre,
       monto: montoCOP,
       diaMes: dia,
-      categoriaNombre: categoriaSeleccionada?.nombre,
-      categoriaIcono: categoriaSeleccionada?.icono,
+      categoriaNombre: esIngreso ? 'Ingreso' : categoriaSeleccionada?.nombre,
+      categoriaIcono: esIngreso ? 'trending-up' : categoriaSeleccionada?.icono,
       automatico,
+      tipo,
+      cuenta: esIngreso ? cuenta : null,
     });
     if (automatico) await registrarGastosFijosAutomaticos();
-    setGastos(await obtenerGastosFijos());
+    setGastos(await obtenerGastosFijos(tipo));
     setModalCrear(false);
   };
 
@@ -92,7 +131,7 @@ export default function GastosFijos() {
     setProcesandoId(gasto.id);
     try {
       await marcarComoPagado(gasto.id, montoIngresado);
-      setGastos(await obtenerGastosFijos());
+      setGastos(await obtenerGastosFijos(tipo));
     } catch (e) {
       Alert.alert('No se pudo actualizar', e.message);
     } finally {
@@ -105,7 +144,7 @@ export default function GastosFijos() {
     setProcesandoId(gasto.id);
     try {
       await desmarcarComoPagado(gasto.id);
-      setGastos(await obtenerGastosFijos());
+      setGastos(await obtenerGastosFijos(tipo));
     } catch (e) {
       Alert.alert('No se pudo actualizar', e.message);
     } finally {
@@ -124,17 +163,17 @@ export default function GastosFijos() {
 
   const alternarAutomatico = async (gasto) => {
     await cambiarAutomatico(gasto.id, !gasto.automatico);
-    setGastos(await obtenerGastosFijos());
+    setGastos(await obtenerGastosFijos(tipo));
   };
 
   const confirmarEliminar = (gasto) => {
-    Alert.alert('Eliminar gasto fijo', `¿Borrar "${gasto.nombre}"? Esto no borra las transacciones que ya se registraron.`, [
+    Alert.alert(T.eliminar, `¿Borrar "${gasto.nombre}"? Esto no borra las transacciones que ya se registraron.`, [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Eliminar', style: 'destructive',
         onPress: async () => {
           await eliminarGastoFijo(gasto.id);
-          setGastos(await obtenerGastosFijos());
+          setGastos(await obtenerGastosFijos(tipo));
         },
       },
     ]);
@@ -148,8 +187,8 @@ export default function GastosFijos() {
     <View style={[styles.container, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       <View style={styles.header}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Feather name="repeat" size={16} color={theme.textSecondary} />
-          <Text style={[styles.titulo, { color: theme.textSecondary }]}>Tus gastos fijos</Text>
+          <Feather name={T.icono} size={16} color={theme.textSecondary} />
+          <Text style={[styles.titulo, { color: theme.textSecondary }]}>{T.lista}</Text>
         </View>
         {/* El título grande ya está en el encabezado de la pantalla. */}
         <TouchableOpacity
@@ -164,17 +203,17 @@ export default function GastosFijos() {
 
       {gastos.length === 0 ? (
         <Text style={[styles.vacio, { color: theme.textMuted }]}>
-          Agrega arriendo, streaming, internet... cosas que pagas todos los meses.
+          {T.vacio}
         </Text>
       ) : (
         <>
           <View style={styles.resumenRow}>
             {hayAtrasados && (
-              <Feather name="alert-circle" size={13} color={COLOR_ATRASADO} style={{ marginRight: 4 }} />
+              <Feather name={esIngreso ? 'clock' : 'alert-circle'} size={13} color={COLOR_ATRASADO} style={{ marginRight: 4 }} />
             )}
             <Text style={[styles.resumen, { color: hayAtrasados ? COLOR_ATRASADO : theme.textSecondary }]}>
               {pendientes.length === 0
-                ? 'Todos al día este mes ✓'
+                ? T.alDia
                 : `${pendientes.length} pendiente${pendientes.length > 1 ? 's' : ''} · ${formatear(totalPendiente)}`}
             </Text>
           </View>
@@ -188,7 +227,7 @@ export default function GastosFijos() {
                 activeOpacity={0.7}
               >
                 <Feather
-                  name={gasto.pagadoEsteMes ? 'check-circle' : gasto.atrasado ? 'alert-circle' : 'circle'}
+                  name={gasto.pagadoEsteMes ? 'check-circle' : gasto.atrasado ? (esIngreso ? 'clock' : 'alert-circle') : 'circle'}
                   size={20}
                   color={gasto.pagadoEsteMes ? theme.accent : gasto.atrasado ? COLOR_ATRASADO : theme.textMuted}
                 />
@@ -199,7 +238,8 @@ export default function GastosFijos() {
                     { color: gasto.atrasado && !gasto.pagadoEsteMes ? COLOR_ATRASADO : theme.textMuted },
                   ]}>
                     {formatear(gasto.monto)} · día {gasto.diaMes} ·{' '}
-                    {gasto.pagadoEsteMes ? 'Pagado' : gasto.atrasado ? 'Atrasado' : 'Pendiente'}
+                    {gasto.pagadoEsteMes ? T.hecho : gasto.atrasado ? T.atrasado : 'Pendiente'}
+                    {esIngreso && gasto.cuenta ? ` · ${gasto.cuenta}` : ''}
                     {gasto.automatico ? ' · Se registra solo' : ''}
                   </Text>
                 </View>
@@ -224,10 +264,10 @@ export default function GastosFijos() {
       <Modal visible={modalCrear} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <View style={[styles.modalBox, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-            <Text style={[styles.modalTitulo, { color: theme.textPrimary }]}>Nuevo gasto fijo</Text>
+            <Text style={[styles.modalTitulo, { color: theme.textPrimary }]}>{T.nuevo}</Text>
             <TextInput
               style={[styles.modalInput, { color: theme.textPrimary, borderColor: theme.border, backgroundColor: theme.background }]}
-              placeholder="Nombre (ej: Arriendo, Netflix)"
+              placeholder={T.ejemplo}
               placeholderTextColor={theme.textMuted}
               value={nombre}
               onChangeText={setNombre}
@@ -253,7 +293,7 @@ export default function GastosFijos() {
               <View style={{ flex: 1 }}>
                 <Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '600' }}>Registrar solo cada mes</Text>
                 <Text style={{ color: theme.textMuted, fontSize: 12, marginTop: 2 }}>
-                  El día de pago se anota como gasto sin que lo marques.
+                  {T.autoDesc}
                 </Text>
               </View>
               <Switch
@@ -265,7 +305,27 @@ export default function GastosFijos() {
             </View>
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
-              {categorias.map((cat) => {
+              {/* Ingresos: a qué cuenta llega. Gastos: categoría. */}
+              {esIngreso && CUENTAS_INGRESO.map((c) => {
+                const activa = cuenta === c.key;
+                return (
+                  <TouchableOpacity
+                    key={c.key}
+                    onPress={() => setCuenta(c.key)}
+                    style={[
+                      styles.chip,
+                      { borderColor: theme.border },
+                      activa && { backgroundColor: theme.accent, borderColor: theme.accent },
+                    ]}
+                  >
+                    <Feather name={c.icono} size={13} color={activa ? theme.background : theme.textSecondary} />
+                    <Text style={{ color: activa ? theme.background : theme.textSecondary, fontSize: 12, fontWeight: '600' }}>
+                      {c.key}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+              {!esIngreso && categorias.map((cat) => {
                 const activa = categoriaSeleccionada?.id === cat.id;
                 return (
                   <TouchableOpacity
@@ -303,7 +363,7 @@ export default function GastosFijos() {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalBox, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <Text style={[styles.modalTitulo, { color: theme.textPrimary }]}>
-              Marcar "{gastoAPagar?.nombre}" como pagado
+              {T.marcar(gastoAPagar?.nombre)}
             </Text>
             <Text style={[styles.modalSubtitulo, { color: theme.textMuted }]}>
               Confirma el monto (puede variar respecto al mes pasado)
@@ -325,7 +385,7 @@ export default function GastosFijos() {
                 <Text style={{ color: theme.textSecondary, fontWeight: '600' }}>Cancelar</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.modalBtn, { backgroundColor: theme.accent }]} onPress={confirmarPago}>
-                <Text style={{ color: theme.background, fontWeight: '700' }}>Confirmar pago</Text>
+                <Text style={{ color: theme.background, fontWeight: '700' }}>{esIngreso ? 'Confirmar' : 'Confirmar pago'}</Text>
               </TouchableOpacity>
             </View>
           </View>

@@ -18,12 +18,19 @@ export default function MetaAhorroScreen({ navigation }) {
   const metasRef = useRef(null);
   const [cantidadMetas, setCantidadMetas] = useState(0);
   const [fijos, setFijos] = useState({ total: 0, cantidad: 0 });
+  const [ingresosFijos, setIngresosFijos] = useState({ total: 0, cantidad: 0 });
   const [bolsillos, setBolsillos] = useState({ total: 0, cantidad: 0 });
 
   // Resumen de gastos fijos y bolsillos para sus filas.
   useFocusEffect(useCallback(() => {
     obtenerGastosFijos()
       .then((lista) => setFijos({
+        total: lista.reduce((acc, g) => acc + (Number(g.monto) || 0), 0),
+        cantidad: lista.length,
+      }))
+      .catch(() => {});
+    obtenerGastosFijos('INGRESO')
+      .then((lista) => setIngresosFijos({
         total: lista.reduce((acc, g) => acc + (Number(g.monto) || 0), 0),
         cantidad: lista.length,
       }))
@@ -40,6 +47,10 @@ export default function MetaAhorroScreen({ navigation }) {
     {
       clave: 'fijos', titulo: 'Gastos fijos', icono: 'repeat', color: '#378ADD',
       valor: fijos.cantidad > 0 ? `${formatear(fijos.total)}/mes` : 'Agregar',
+    },
+    {
+      clave: 'ingresos', titulo: 'Ingresos fijos', icono: 'trending-up', color: '#1D9E75',
+      valor: ingresosFijos.cantidad > 0 ? `${formatear(ingresosFijos.total)}/mes` : 'Agregar',
     },
     {
       clave: 'bolsillos', titulo: 'Bolsillos', icono: 'package', color: '#EF9F27',
@@ -79,7 +90,7 @@ export default function MetaAhorroScreen({ navigation }) {
 
         <RetosAhorro />
 
-        <Text style={[styles.seccion, { color: theme.textMuted }]}>Gastos fijos y bolsillos</Text>
+        <Text style={[styles.seccion, { color: theme.textMuted }]}>Fijos y bolsillos</Text>
         <View style={[styles.grupo, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           {filas.map((f, i) => (
             <TouchableOpacity

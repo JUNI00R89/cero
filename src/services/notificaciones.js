@@ -84,13 +84,24 @@ export async function programarNotificacionGastoFijo(gastoFijo, fechaVencimiento
   if (disparoEn <= ahora) return null;
 
   const esAvisoPrevio = disparoEn.getTime() === aviso.getTime();
+  const esIngreso = gastoFijo.tipo === 'INGRESO';
+  // Los ingresos automáticos se registran solos: no hace falta recordarlos.
+  if (esIngreso && gastoFijo.automatico) return null;
+
+  const monto = formatear(Number(gastoFijo.monto));
+  const content = esIngreso
+    ? {
+        title: esAvisoPrevio ? `En 2 días te llega ${gastoFijo.nombre}` : `Hoy te llega ${gastoFijo.nombre}`,
+        body: `${monto}. Cuando lo recibas, márcalo en Ingresos fijos.`,
+      }
+    : {
+        title: esAvisoPrevio ? 'Gasto fijo próximo a vencer' : 'Gasto fijo vence hoy',
+        body: `${gastoFijo.nombre}: ${monto}${esAvisoPrevio ? ' vence en 2 días' : ' — no lo olvides'}`,
+      };
 
   const id = await Notifications.scheduleNotificationAsync({
-    content: {
-      title: esAvisoPrevio ? 'Gasto fijo próximo a vencer' : 'Gasto fijo vence hoy',
-      body: `${gastoFijo.nombre}: ${formatear(Number(gastoFijo.monto))}${esAvisoPrevio ? ' vence en 2 días' : ' — no lo olvides'}`,
-    },
-    trigger: disparoEn,
+    content,
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: disparoEn },
   });
   return id;
 }
@@ -255,13 +266,18 @@ export async function guardarConfigRecordatorioGasto({ activo, hora }) {
 }
 
 // Aviso inmediato cuando la app registró sola uno o más gastos fijos.
-export async function notificarGastosFijosRegistrados(gastos) {
+export async function notificarGastosFijosRegistrados(gastos, tipo = 'GASTO') {
   const total = gastos.reduce((s, g) => s + (Number(g.monto) || 0), 0);
+  const ingreso = tipo === 'INGRESO';
+  const pantalla = ingreso ? 'Ingresos fijos' : 'Gastos fijos';
   const cuerpo = gastos.length === 1
-    ? `${gastos[0].nombre}: ${formatear(Number(gastos[0].monto))}. Si no lo pagaste, puedes deshacerlo en Gastos fijos.`
-    : `${gastos.map((g) => g.nombre).join(', ')} (${formatear(total)} en total). Puedes deshacerlos en Gastos fijos.`;
+    ? `${gastos[0].nombre}: ${formatear(Number(gastos[0].monto))}. ${ingreso ? 'Si no te llegó' : 'Si no lo pagaste'}, puedes deshacerlo en ${pantalla}.`
+    : `${gastos.map((g) => g.nombre).join(', ')} (${formatear(total)} en total). Puedes deshacerlos en ${pantalla}.`;
+  const titulo = ingreso
+    ? (gastos.length === 1 ? 'Ingreso fijo registrado' : 'Ingresos fijos registrados')
+    : (gastos.length === 1 ? 'Gasto fijo registrado' : 'Gastos fijos registrados');
   await Notifications.scheduleNotificationAsync({
-    content: { title: gastos.length === 1 ? 'Gasto fijo registrado' : 'Gastos fijos registrados', body: cuerpo },
+    content: { title: titulo, body: cuerpo },
     trigger: null,
   });
 }

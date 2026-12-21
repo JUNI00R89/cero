@@ -87,14 +87,29 @@ function monedaEfectiva(opciones = {}) {
   return moneda === 'COP' || !tasas?.[moneda] ? { moneda: 'COP', tasas } : { moneda, tasas };
 }
 
-// "12,5" o "12.5" → 12.5. Acepta coma decimal (teclado en español). Si hay
-// varios separadores ("1.500.000") se toman como de miles.
+// Texto escrito por el usuario → número. Reglas:
+// - "12,5" o "12.5" → 12.5 (coma o punto decimal).
+// - "1.500" o "1,500" → 1500: un solo separador seguido de exactamente 3
+//   cifras es de miles (en plata nunca se escriben 3 decimales). "0.500"
+//   sí es 0.5.
+// - "1.500.000" → 1500000: el mismo separador repetido es de miles.
+// - "1.500,50" o "1,500.50" → 1500.5: con los dos, el último es el decimal.
 export function leerNumero(texto) {
   let t = String(texto ?? '').trim().replace(/\s/g, '');
   if (!t) return NaN;
-  const separadores = (t.match(/[.,]/g) || []).length;
-  if (separadores > 1) t = t.replace(/[.,]/g, '');
-  else t = t.replace(',', '.');
+  const puntos = (t.match(/\./g) || []).length;
+  const comas = (t.match(/,/g) || []).length;
+  if (puntos && comas) {
+    const decimal = t.lastIndexOf('.') > t.lastIndexOf(',') ? '.' : ',';
+    const miles = decimal === '.' ? ',' : '.';
+    t = t.split(miles).join('').replace(decimal, '.');
+  } else if (puntos + comas > 1) {
+    t = t.replace(/[.,]/g, '');
+  } else if (puntos + comas === 1) {
+    const [entero, resto] = t.split(/[.,]/);
+    const esMiles = /^\d{3}$/.test(resto) && /^-?\d{1,3}$/.test(entero) && Number(entero) !== 0;
+    t = esMiles ? entero + resto : `${entero}.${resto}`;
+  }
   return parseFloat(t);
 }
 

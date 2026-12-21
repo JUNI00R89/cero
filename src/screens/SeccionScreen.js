@@ -7,9 +7,10 @@ import GastosFijos from '../components/GastosFijos';
 import Bolsillos from '../components/Bolsillos';
 
 // Detalle de una sección que en Metas se muestra como una fila:
-// "fijos" (gastos fijos) o "bolsillos".
+// "fijos" (gastos fijos), "ingresos" (ingresos fijos) o "bolsillos".
 const SECCIONES = {
   fijos: { titulo: 'Gastos fijos', sub: 'Pagos que se repiten cada mes', Componente: GastosFijos },
+  ingresos: { titulo: 'Ingresos fijos', sub: 'Lo que te llega cada mes', Componente: GastosFijos, props: { tipo: 'INGRESO' } },
   bolsillos: { titulo: 'Bolsillos', sub: 'Dinero apartado por cuenta', Componente: Bolsillos },
 };
 
@@ -35,7 +36,7 @@ export default function SeccionScreen({ route, navigation }) {
         </View>
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <Componente />
+        <Componente {...(seccion.props || {})} />
       </ScrollView>
     </View>
   );
