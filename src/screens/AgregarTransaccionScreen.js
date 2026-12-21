@@ -15,7 +15,7 @@ import ModalNuevaCategoria from '../components/ModalNuevaCategoria';
 import { fechaLocalHoy, horaLocalAhora } from '../utils/fechas';
 import { calcularDatosWidget } from '../utils/widgetData';
 import { refrescarWidgets } from '../widgets/renderizarWidgets';
-import { actualizarNotificacionPermanente } from '../services/notificaciones';
+import { actualizarNotificacionPermanente, sincronizarRecordatorioGasto } from '../services/notificaciones';
 import { calcularCuantoPuedoGastar, simularImpacto } from '../services/presupuestoDiario';
 import { obtenerBolsillos } from '../services/bolsillos';
 
@@ -33,6 +33,8 @@ const UMBRAL_IMPACTO_DIAS = 0.5;
 // automático, así que nunca debe bloquear ni afectar el guardado real de
 // la transacción.
 async function actualizarWidgetInmediato() {
+  // Con un movimiento guardado hoy, el recordatorio de hoy ya no hace falta.
+  await sincronizarRecordatorioGasto();
   if (Platform.OS !== 'android') return;
   try {
     const info = await calcularDatosWidget();

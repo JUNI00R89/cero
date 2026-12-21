@@ -103,6 +103,88 @@ export async function programarNotificacionGastoFijo(gastoFijo, fechaVencimiento
   return id;
 }
 
+// Recordatorio diario de gastos ------------------------------------------
+//
+// Un aviso a la hora elegida ("¿Registraste tus gastos de hoy?") que solo
+// llega los días en que no se ha registrado ningún movimiento. Un disparador
+// diario repetido no permite saltarse un día, así que se programan avisos
+// sueltos para los próximos días y se reprograman al abrir la app y al
+// guardar un movimiento: si hoy ya hay movimientos, el de hoy se quita.
+const PREFIJO_RECORDATORIO_GASTO = 'recordatorio-gasto-';
+const DIAS_PROGRAMADOS = 7;
+export const HORA_RECORDATORIO_DEFECTO = 20;
+
+const MENSAJES_RECORDATORIO = [
+  '¿Hiciste algún gasto hoy? Anótalo en 5 segundos.',
+  'Hoy no has registrado nada. ¿Compraste algo?',
+  'Un café, un taxi, un domicilio… ¿algo que anotar hoy?',
+  'Mantén tus cuentas al día: registra lo que gastaste hoy.',
+];
+
+export async function obtenerConfigRecordatorioGasto() {
+  const [activo, hora] = await Promise.all([
+    AsyncStorage.getItem(STORAGE_KEYS.RECORDATORIO_GASTO_ACTIVO),
+    AsyncStorage.getItem(STORAGE_KEYS.RECORDATORIO_GASTO_HORA),
+  ]);
+  const h = Number(hora);
+  return {
+    activo: activo !== 'false',
+    hora: hora !== null && Number.isInteger(h) && h >= 0 && h <= 23 ? h : HORA_RECORDATORIO_DEFECTO,
+  };
+}
+
+async function cancelarRecordatoriosGasto() {
+  const programadas = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(
+    programadas
+      .filter((n) => n.identifier?.startsWith(PREFIJO_RECORDATORIO_GASTO))
+      .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier))
+  );
+}
+
+// registrosHoy: cuántos movimientos hay hoy. Si no se pasa, se calcula.
+export async function sincronizarRecordatorioGasto(registrosHoy) {
+  try {
+    await cancelarRecordatoriosGasto();
+    const { activo, hora } = await obtenerConfigRecordatorioGasto();
+    if (!activo) return;
+
+    if (registrosHoy === undefined) {
+      const info = await calcularDatosWidget();
+      registrosHoy = info?.registrosHoy || 0;
+    }
+
+    const ahora = new Date();
+    for (let i = 0; i < DIAS_PROGRAMADOS; i++) {
+      const fecha = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + i, hora, 0, 0);
+      if (fecha <= ahora) continue;
+      if (i === 0 && registrosHoy > 0) continue;
+      await Notifications.scheduleNotificationAsync({
+        identifier: `${PREFIJO_RECORDATORIO_GASTO}${i}`,
+        content: {
+          title: 'Cero',
+          body: MENSAJES_RECORDATORIO[fecha.getDate() % MENSAJES_RECORDATORIO.length],
+        },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fecha },
+      });
+    }
+  } catch (e) {
+    console.log('No se pudo programar el recordatorio de gastos:', e.message);
+  }
+}
+
+export async function guardarConfigRecordatorioGasto({ activo, hora }) {
+  if (activo !== undefined) {
+    if (activo && !(await pedirPermisoNotificaciones())) return false;
+    await AsyncStorage.setItem(STORAGE_KEYS.RECORDATORIO_GASTO_ACTIVO, activo ? 'true' : 'false');
+  }
+  if (hora !== undefined) {
+    await AsyncStorage.setItem(STORAGE_KEYS.RECORDATORIO_GASTO_HORA, String(hora));
+  }
+  await sincronizarRecordatorioGasto();
+  return true;
+}
+
 export async function cancelarNotificacion(notifId) {
   if (!notifId) return;
   await Notifications.cancelScheduledNotificationAsync(notifId);

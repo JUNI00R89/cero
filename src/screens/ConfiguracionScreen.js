@@ -18,7 +18,14 @@ import ConfigDatosPago from '../components/ConfigDatosPago';
 import { STORAGE_KEYS } from '../constants/storageKeys';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { activarDetectorPagos, desactivarDetectorPagos } from '../services/notificacionesPago';
-import { activarNotificacionPermanente, desactivarNotificacionPermanente, estaActivaNotificacionPermanente } from '../services/notificaciones';
+import {
+  activarNotificacionPermanente, desactivarNotificacionPermanente, estaActivaNotificacionPermanente,
+  obtenerConfigRecordatorioGasto, guardarConfigRecordatorioGasto, HORA_RECORDATORIO_DEFECTO,
+} from '../services/notificaciones';
+
+// Horas que se ofrecen para el recordatorio diario de gastos.
+const HORAS_RECORDATORIO = [12, 18, 20, 21, 22];
+const textoHora = (h) => `${h % 12 === 0 ? 12 : h % 12}:00 ${h < 12 ? 'a. m.' : 'p. m.'}`;
 import { generarBackup, leerBackupDesdeArchivo, restaurarBackup } from '../services/backup';
 
 const COLOR_PELIGRO = '#E24B4A';
@@ -55,6 +62,21 @@ export default function ConfiguracionScreen({ navigation }) {
   const [tasas, setTasas] = useState(null);
   const [detectorActivo, setDetectorActivo] = useState(false);
   const [notifPermanenteActiva, setNotifPermanenteActiva] = useState(false);
+  const [recordatorio, setRecordatorio] = useState({ activo: true, hora: HORA_RECORDATORIO_DEFECTO });
+
+  useEffect(() => {
+    obtenerConfigRecordatorioGasto().then(setRecordatorio);
+  }, []);
+
+  const cambiarRecordatorio = async (cambios) => {
+    const anterior = recordatorio;
+    setRecordatorio({ ...recordatorio, ...cambios });
+    const ok = await guardarConfigRecordatorioGasto(cambios);
+    if (!ok) {
+      setRecordatorio(anterior);
+      Alert.alert('Permiso necesario', 'Activa las notificaciones para Cero en los ajustes del sistema.');
+    }
+  };
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEYS.DETECTOR_PAGOS_ACTIVO).then((v) => {
@@ -316,6 +338,45 @@ const restaurarDesdeArchivo = async () => {
             thumbColor={(detectorActivo) ? theme.background : "#ffffff"}
           />
         </View>
+      </View>
+
+      {/* Recordatorio diario: avisa si no se registró ningún gasto */}
+      <View style={[styles.seccion, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <Text style={[styles.seccionLabel, { color: theme.textSecondary }]}>Recordatorio diario</Text>
+        <View style={styles.row}>
+          <IconoAjuste nombre="clock" color={'#378ADD'} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.seccionTitulo, { color: theme.textPrimary }]}>¿Registraste tus gastos?</Text>
+            <Text style={[styles.seccionDesc, { color: theme.textMuted }]}>
+              Te avisa a la hora que elijas solo los días en que no has anotado nada.
+            </Text>
+          </View>
+          <Switch
+            value={recordatorio.activo}
+            onValueChange={(v) => cambiarRecordatorio({ activo: v })}
+            trackColor={{ false: theme.border, true: theme.accent }}
+            thumbColor={(recordatorio.activo) ? theme.background : "#ffffff"}
+          />
+        </View>
+        {recordatorio.activo && (
+          <View style={styles.horasFila}>
+            {HORAS_RECORDATORIO.map((h) => {
+              const activo = recordatorio.hora === h;
+              return (
+                <TouchableOpacity
+                  key={h}
+                  onPress={() => cambiarRecordatorio({ hora: h })}
+                  style={[styles.horaChip, { backgroundColor: activo ? theme.accentFade : theme.surfaceHover }]}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.horaTexto, { color: activo ? theme.accent : theme.textSecondary, fontWeight: activo ? '700' : '500' }]}>
+                    {textoHora(h)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
       </View>
 
       {/* Notificación permanente de gastado hoy */}
@@ -687,5 +748,8 @@ const styles = StyleSheet.create({
     borderRadius: 12, borderWidth: 1,
   },
   monedaSimbolo: { fontSize: 20, fontWeight: '700' },
+  horasFila: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  horaChip: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999 },
+  horaTexto: { fontSize: 12 },
   monedaLabel: { fontSize: 11 },
 });

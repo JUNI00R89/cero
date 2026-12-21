@@ -14,7 +14,7 @@ import TodasTransaccionesScreen from './src/screens/TodasTransaccionesScreen';
 
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { tieneBloqueoActivo } from './src/services/bloqueo';
-import { pedirPermisoNotificaciones, actualizarNotificacionPermanente, estaActivaNotificacionPermanente } from './src/services/notificaciones';
+import { pedirPermisoNotificaciones, actualizarNotificacionPermanente, estaActivaNotificacionPermanente, sincronizarRecordatorioGasto } from './src/services/notificaciones';
 import { calcularDatosWidget } from './src/utils/widgetData';
 import { STORAGE_KEYS } from './src/constants/storageKeys';
 
@@ -234,6 +234,8 @@ function AppConBloqueo() {
         const info = await calcularDatosWidget();
         await actualizarNotificacionPermanente(info);
       }
+      // Reprograma el recordatorio diario de gastos de los próximos días.
+      await sincronizarRecordatorioGasto();
     })();
   }, []);
 
