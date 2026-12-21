@@ -272,12 +272,14 @@ export default function CalendarioScreen() {
               >
                 {/* Hoy: cuadrito redondeado relleno. Elegido: aro fino de color.
                     El punto (pago pendiente o pagado) va siempre debajo. */}
+                {/* Caja de tamaño fijo: la marca de hoy o del día elegido va
+                    dentro, así ninguna fila cambia de alto. */}
+                <View style={styles.diaNumWrap}>
                 <View style={[
-                  styles.diaNumWrap,
+                  styles.diaMarca,
                   today && { backgroundColor: theme.accent, borderRadius: 8, width: escalarAncho(26), height: escalarAncho(24) },
                   seleccionado && !today && {
-                    borderColor: theme.accent, borderWidth: 1.5,
-                    width: escalarAncho(30), height: escalarAncho(30), borderRadius: escalarAncho(15),
+                    borderColor: theme.accent, borderWidth: 1.5, borderRadius: escalarAncho(15),
                   },
                 ]}>
                   <Text style={[
@@ -285,6 +287,7 @@ export default function CalendarioScreen() {
                     { color: today ? theme.background : seleccionado ? theme.accent : theme.textPrimary },
                     (today || seleccionado) && { fontWeight: '800' },
                   ]}>{dia}</Text>
+                </View>
                 </View>
                 <View style={[
                   styles.punto,
@@ -566,11 +569,17 @@ const styles = StyleSheet.create({
 celda: {
     // Un poco menos de 1/7: con el redondeo de algunas pantallas el séptimo
     // día (sábado) no cabía y pasaba a la fila siguiente.
-    width: "14.28%", aspectRatio: 1,
+    // Alto fijo en vez de aspectRatio: con ancho en % el alto calculado
+    // dejaba espacio vacío al final del calendario.
+    width: "14.28%", height: escalarAncho(48),
     alignItems: 'center', justifyContent: 'center',
   },
   diaNumWrap: {
-    width: escalarAncho(30), height: escalarAncho(28),
+    width: escalarAncho(30), height: escalarAncho(30),
+    alignItems: 'center', justifyContent: 'center',
+  },
+  diaMarca: {
+    width: escalarAncho(30), height: escalarAncho(30),
     alignItems: 'center', justifyContent: 'center',
   },
   diaNum:     { fontSize: escalarFuente(14), fontWeight: '500' },
