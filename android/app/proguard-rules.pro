@@ -12,3 +12,8 @@
 -keep class com.facebook.react.turbomodule.** { *; }
 
 # Add any project specific keep options here:
+
+# WorkManager (lo usan los widgets) crea estas clases por reflexión. Con AGP 9,
+# un -keep sin cuerpo ya no conserva el constructor y la app se cierra al abrir.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class * extends androidx.work.InputMerger { <init>(); }
