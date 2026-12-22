@@ -39,7 +39,8 @@ export async function renderizarWidget(nombre, info, widgetInfo) {
     <GastadoHoyWidget
       monto={datos.total}
       diaLabel={datos.diaLabel}
-      progresoSemana={datos.progresoSemana}
+      gastoSemana={datos.gastoSemana}
+      limiteSemanal={datos.limiteSemanal}
       colorAcento={datos.colorAcento}
     />
   );
