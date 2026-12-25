@@ -1,6 +1,7 @@
 import React from 'react';
 import { FlexWidget, TextWidget } from 'react-native-android-widget';
 import { formatearDinero } from '../utils/moneda';
+import { enlacePropio } from '../utils/enlaces';
 
 // En la moneda elegida en Ajustes. El task handler la carga antes de dibujar
 // (cargarMonedaGuardada) porque el widget corre sin la app abierta.
@@ -18,18 +19,38 @@ function colorContrastante(hex) {
   return luminancia > 0.6 ? '#000000' : '#ffffff';
 }
 
+const ESTILO_ETIQUETA = { fontSize: 8, color: '#888888', fontWeight: '600', letterSpacing: 0.6 };
+const COLOR_PASADO = '#F09595';
+
+// Textos y avance de la semana frente al límite que sale de los presupuestos.
+export function resumirSemana(gasto, limite) {
+  const g = Number(gasto) || 0;
+  const l = Number(limite) || 0;
+  if (l <= 0) return { porcentaje: null, progreso: 0, pasado: false, texto: formatoMonto(g) };
+  const pasado = g > l;
+  // Sin llegar al límite nunca dice 100 %, aunque el redondeo lo suba.
+  const pct = pasado ? Math.max(101, Math.round((g / l) * 100)) : g === l ? 100 : Math.min(99, Math.round((g / l) * 100));
+  return {
+    porcentaje: `${pct} %`,
+    progreso: Math.max(0, Math.min(g / l, 1)),
+    pasado,
+    texto: pasado ? `Te pasaste ${formatoMonto(g - l)}` : `Quedan ${formatoMonto(l - g)}`,
+  };
+}
+
 export function GastadoHoyWidget({
   monto,
   diaLabel,
-  progresoSemana = 0,
+  gastoSemana = 0,
+  limiteSemanal = 0,
   colorAcento = '#e8b04b',
 }) {
   const textoSobreAcento = colorContrastante(colorAcento);
   // Flexbox: el ancho de cada tramo de la barra es proporcional al
-  // flexGrow que se le da, no un porcentaje fijo — así la barra sigue
+  // flex que se le da, no un porcentaje fijo — así la barra sigue
   // viéndose bien sin importar el tamaño real que Android le dé al widget
   // (el usuario puede redimensionarlo).
-  const progreso = Math.max(0, Math.min(progresoSemana, 1));
+  const semana = resumirSemana(gastoSemana, limiteSemanal);
 
   return (
     <FlexWidget
@@ -52,7 +73,9 @@ export function GastadoHoyWidget({
           paddingHorizontal: 6,
           flexDirection: 'row',
           alignItems: 'center',
-          justifyContent: 'space-between',
+          // El centro (flex: 1) ocupa lo que sobra; 'space-between' metería
+          // separadores que le quitan espacio.
+          justifyContent: 'flex-start',
         }}
         clickAction="OPEN_APP"
         clickActionData={{ uri: 'cero://inicio' }}
@@ -81,39 +104,59 @@ export function GastadoHoyWidget({
           </FlexWidget>
         </FlexWidget>
 
-        {/* Centro (nuevo): gastos semanales + barra de progreso */}
+        {/* Centro: cuánto va del límite de la semana y cuánto queda. Sin
+            presupuestos no hay límite: se muestra solo el gasto. */}
         <FlexWidget
           style={{
-            flexGrow: 1,
+            flex: 1,
             flexDirection: 'column',
             justifyContent: 'center',
             paddingHorizontal: 14,
           }}
         >
-          <TextWidget
-            text="GASTOS SEMANALES"
-            style={{ fontSize: 8, color: '#888888', fontWeight: '600', letterSpacing: 0.6 }}
-          />
           <FlexWidget
-            style={{
-              height: 6,
-              width: 'match_parent',
-              borderRadius: 3,
-              backgroundColor: '#3a3a3a',
-              flexDirection: 'row',
-              marginTop: 6,
-            }}
+            style={{ width: 'match_parent', flexDirection: 'row', justifyContent: 'space-between' }}
           >
+            <TextWidget text="SEMANA" style={ESTILO_ETIQUETA} />
+            {semana.porcentaje ? (
+              <TextWidget
+                text={semana.porcentaje}
+                style={{ ...ESTILO_ETIQUETA, color: semana.pasado ? COLOR_PASADO : '#888888' }}
+              />
+            ) : null}
+          </FlexWidget>
+          {semana.porcentaje ? (
             <FlexWidget
               style={{
-                flexGrow: Math.max(progreso, 0.001),
                 height: 6,
+                width: 'match_parent',
                 borderRadius: 3,
-                backgroundColor: colorAcento,
+                backgroundColor: '#3a3a3a',
+                flexDirection: 'row',
+                marginVertical: 4,
               }}
-            />
-            <FlexWidget style={{ flexGrow: Math.max(1 - progreso, 0.001) }} />
-          </FlexWidget>
+            >
+              <FlexWidget
+                style={{
+                  flex: Math.max(semana.progreso, 0.001),
+                  height: 6,
+                  borderRadius: 3,
+                  backgroundColor: semana.pasado ? COLOR_PASADO : colorAcento,
+                }}
+              />
+              <FlexWidget style={{ flex: Math.max(1 - semana.progreso, 0.001), height: 6 }} />
+            </FlexWidget>
+          ) : null}
+          <TextWidget
+            text={semana.texto}
+            maxLines={1}
+            truncate="END"
+            style={{
+              fontSize: semana.porcentaje ? 9 : 13,
+              color: semana.pasado ? COLOR_PASADO : semana.porcentaje ? '#aaaaaa' : '#ffffff',
+              fontWeight: '600',
+            }}
+          />
         </FlexWidget>
 
         {/* Derecha: botón "+" en el color de acento elegido por el usuario */}
@@ -124,8 +167,8 @@ export function GastadoHoyWidget({
             alignItems: 'center', justifyContent: 'center',
             marginRight: 4,
           }}
-          clickAction="OPEN_APP"
-          clickActionData={{ uri: 'cero://agregar?rapido=1' }}
+          clickAction="OPEN_URI"
+          clickActionData={{ uri: enlacePropio('agregar?rapido=1') }}
         >
           <TextWidget text="+" style={{ fontSize: 22, color: textoSobreAcento, fontWeight: 'bold' }} />
         </FlexWidget>

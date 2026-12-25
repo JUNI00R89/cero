@@ -13,7 +13,8 @@ import { STORAGE_KEYS } from '../constants/storageKeys';
 import { listar } from './offlineTransacciones';
 import { obtenerDb } from './db';
 
-const VERSION_BACKUP = 1;
+// 2: incluye los retos de ahorro.
+const VERSION_BACKUP = 2;
 
 // Mismas keys que restablecer.js borra al "Restablecer todos los datos"
 // — son exactamente los datos "de usuario" que tiene sentido respaldar.
@@ -27,6 +28,7 @@ const KEYS_A_RESPALDAR = [
   STORAGE_KEYS.GASTOS_FIJOS,
   STORAGE_KEYS.BOLSILLOS,
   STORAGE_KEYS.USUARIO_NOMBRE,
+  STORAGE_KEYS.RETOS,
 ];
 
 async function leerAsyncStorageParaBackup() {
@@ -153,8 +155,13 @@ export async function restaurarBackup(backup) {
   // restauración a medias.
   const snapshotPrevio = await leerAsyncStorageParaBackup();
 
+  // Las copias de la versión 1 no guardaban los retos: al restaurar una, se
+  // conservan los actuales en vez de borrarlos sin tener con qué reemplazarlos.
+  const traeRetos = Number(backup.version) >= 2;
+  const keysAReemplazar = KEYS_A_RESPALDAR.filter((k) => traeRetos || k !== STORAGE_KEYS.RETOS);
+
   try {
-    await AsyncStorage.multiRemove(KEYS_A_RESPALDAR);
+    await AsyncStorage.multiRemove(keysAReemplazar);
     const entradas = Object.entries(backup.asyncStorage || {});
     for (const [key, valor] of entradas) {
       await AsyncStorage.setItem(key, valor);

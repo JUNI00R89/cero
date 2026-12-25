@@ -17,6 +17,7 @@ import { tieneBloqueoActivo } from './src/services/bloqueo';
 import { pedirPermisoNotificaciones, actualizarNotificacionPermanente, estaActivaNotificacionPermanente, sincronizarRecordatorioGasto } from './src/services/notificaciones';
 import { revisarPresupuestos } from './src/services/avisosPresupuesto';
 import { calcularDatosWidget } from './src/utils/widgetData';
+import { ESQUEMA_PROPIO } from './src/utils/enlaces';
 import { registrarGastosFijosAutomaticos } from './src/services/gastosFijos';
 import { STORAGE_KEYS } from './src/constants/storageKeys';
 
@@ -85,7 +86,7 @@ function HomeTabs() {
 const linking = {
   // 'cero://' es el esquema registrado en Android (app.json); 'wallet://' se
   // mantiene para widgets ya colocados con la versión anterior.
-  prefixes: ['cero://', 'wallet://'],
+  prefixes: [ESQUEMA_PROPIO, 'cero://', 'wallet://'],
   config: {
     screens: {
       // Cada pestaña tiene su enlace: cero://inicio, cero://calendario…
