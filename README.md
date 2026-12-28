@@ -4,13 +4,27 @@ App de finanzas personales para Android, hecha con React Native y Expo (SDK 58).
 
 ## Capturas
 
-| Inicio | Calendario | Metas | Ajustes |
-|:-:|:-:|:-:|:-:|
-| <img src="docs/capturas/inicio.png" width="200" alt="Inicio"> | <img src="docs/capturas/calendario.png" width="200" alt="Calendario"> | <img src="docs/capturas/metas.png" width="200" alt="Metas"> | <img src="docs/capturas/ajustes.png" width="200" alt="Ajustes"> |
+Con datos de ejemplo.
 
-| Nuevo gasto | Movimientos | Conversor |
-|:-:|:-:|:-:|
-| <img src="docs/capturas/nuevo-gasto.png" width="200" alt="Nuevo gasto"> | <img src="docs/capturas/movimientos.png" width="200" alt="Movimientos"> | <img src="docs/capturas/conversor.png" width="200" alt="Conversor"> |
+| Inicio | Presupuestos y categorías | Nuevo gasto | Movimientos |
+|:-:|:-:|:-:|:-:|
+| <img src="docs/capturas/inicio.png" width="200" alt="Inicio"> | <img src="docs/capturas/presupuestos.png" width="200" alt="Presupuestos y categorías"> | <img src="docs/capturas/nuevo-gasto.png" width="200" alt="Nuevo gasto"> | <img src="docs/capturas/movimientos.png" width="200" alt="Movimientos"> |
+
+| Calendario de pagos | Metas de ahorro | Retos | Préstamos |
+|:-:|:-:|:-:|:-:|
+| <img src="docs/capturas/calendario.png" width="200" alt="Calendario de pagos"> | <img src="docs/capturas/metas.png" width="200" alt="Metas de ahorro"> | <img src="docs/capturas/retos.png" width="200" alt="Retos"> | <img src="docs/capturas/prestamos.png" width="200" alt="Préstamos"> |
+
+| Gastos fijos | Ingresos fijos | Bolsillos | Avisos y colores |
+|:-:|:-:|:-:|:-:|
+| <img src="docs/capturas/gastos-fijos.png" width="200" alt="Gastos fijos"> | <img src="docs/capturas/ingresos-fijos.png" width="200" alt="Ingresos fijos"> | <img src="docs/capturas/bolsillos.png" width="200" alt="Bolsillos"> | <img src="docs/capturas/ajustes.png" width="200" alt="Avisos y colores"> |
+
+| Límites y moneda | Bloqueo con PIN |
+|:-:|:-:|
+| <img src="docs/capturas/monedas.png" width="200" alt="Límites y moneda"> | <img src="docs/capturas/bloqueo.png" width="200" alt="Bloqueo con PIN"> |
+
+Widgets de la pantalla de inicio: gastado hoy y consejo de la semana.
+
+<img src="docs/capturas/widgets.png" width="420" alt="Widgets">
 
 ## Qué hace
 
