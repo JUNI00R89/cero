@@ -2,6 +2,12 @@
 
 App de finanzas personales para Android, hecha con React Native y Expo (SDK 58). Todo se guarda en el celular, sin cuentas ni servidores.
 
+## Descargar
+
+**[Descargar Cero.apk](https://github.com/JUNI00R89/cero/releases/latest/download/Cero.apk)** (Android, 94 MB)
+
+Ábrelo desde el celular y, si Android lo pide, permite instalar apps de esta fuente. No necesita cuenta ni configuración.
+
 ## Capturas
 
 Con datos de ejemplo.
@@ -42,7 +48,7 @@ Widgets de la pantalla de inicio: gastado hoy y consejo de la semana.
 - **Copia de seguridad** en un archivo para restaurar los datos en otro celular.
 - Modo oscuro y claro, color de acento, moneda elegida (COP, USD, EUR…) y bloqueo con PIN.
 
-## Cómo correrla
+## Cómo correrla desde el código
 
 Necesitas Node.js y Android Studio (o un celular Android con depuración USB).
 
