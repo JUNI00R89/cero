@@ -1,3 +1,7 @@
 node_modules/
 .expo/
 *.log
+
+# Expo las genera con "npx expo run:android" (o prebuild) a partir de app.json
+/android/
+/ios/

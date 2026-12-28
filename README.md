@@ -16,14 +16,16 @@ App de finanzas personales para Android, hecha con React Native y Expo (SDK 58).
 
 - **Gastos e ingresos** por categoría y cuenta (efectivo, tarjeta, ahorros, transferencia), con foto del recibo opcional.
 - **Entrada rápida**: escribe "2000 taxi" o "almuerzo 15000" y se registra solo.
-- **Inicio**: balance total, gasto de la semana comparado con la anterior, gasto de hoy, gasto hormiga y gastos por categoría.
+- **Inicio**: balance total, gasto de la semana por día, con el promedio diario y la comparación con la anterior, gasto de hoy, gasto hormiga y gastos por categoría.
 - **Calendario** con recordatorios de pago.
 - **Metas de ahorro** y **retos**: 7 días sin gasto hormiga, días sin gastar, gastar menos que la semana pasada y el reto de las 52 semanas.
-- **Gastos fijos** que se pueden registrar solos cada mes, y **bolsillos** para apartar dinero.
+- **Gastos e ingresos fijos** (arriendo, sueldo…) que se pueden registrar solos cada mes, y **bolsillos** para apartar dinero.
+- **Presupuestos** por categoría, con aviso al 80 % y al pasarse.
 - **Préstamos**: lo que te deben y lo que debes, con recordatorio de cobro y código QR.
 - **Conversor de monedas** y precios de referencia de BTC, ETH y SOL.
 - **Avisos**: recordatorio diario para registrar gastos y resumen del domingo.
-- **Widgets** de Android: gastado hoy y consejo de la semana, con botón + para agregar.
+- **Widgets** de Android: gastado hoy, con el límite de la semana y botón + para agregar, y consejo de la semana.
+- **Copia de seguridad** en un archivo para restaurar los datos en otro celular.
 - Modo oscuro y claro, color de acento, moneda elegida (COP, USD, EUR…) y bloqueo con PIN.
 
 ## Cómo correrla
@@ -31,8 +33,10 @@ App de finanzas personales para Android, hecha con React Native y Expo (SDK 58).
 Necesitas Node.js y Android Studio (o un celular Android con depuración USB).
 
 ```bash
+git clone https://github.com/JUNI00R89/cero.git
+cd cero
 npm install
-npx expo run:android   # compila e instala la app en el celular o emulador
+npx expo run:android   # genera android/, compila e instala la app en el celular o emulador
 npx expo start --dev-client
 ```
 
